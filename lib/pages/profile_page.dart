@@ -1,12 +1,12 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'login_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
-  // Logout button
   Future<void> logout(BuildContext context) async {
     await Supabase.instance.client.auth.signOut();
 
@@ -44,10 +44,7 @@ class ProfilePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 15),
-
-            // Profile information
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 CircleAvatar(
                   radius: 48,
@@ -61,10 +58,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 20),
-
-                // Username and email
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,10 +83,7 @@ class ProfilePage extends StatelessWidget {
                 ),
               ],
             ),
-
             const Spacer(),
-
-            // Logout button
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -108,7 +99,6 @@ class ProfilePage extends StatelessWidget {
                 child: const Text('Logout'),
               ),
             ),
-
             const SizedBox(height: 25),
           ],
         ),
