@@ -45,6 +45,62 @@ void main() {
     expect(liters.totalBaseSize, 1000);
   });
 
+  test('compares ounces and pounds against metric weights', () {
+    final ounces = converter.calculate(
+      price: 28.3495,
+      itemCount: 1,
+      sizePerItem: 1,
+      unit: 'oz',
+    );
+    final grams = converter.calculate(
+      price: 28.3495,
+      itemCount: 1,
+      sizePerItem: 28.3495,
+      unit: 'g',
+    );
+    final pounds = converter.calculate(
+      price: 453.592,
+      itemCount: 1,
+      sizePerItem: 1,
+      unit: 'lb',
+    );
+    final kilograms = converter.calculate(
+      price: 453.592,
+      itemCount: 1,
+      sizePerItem: 0.453592,
+      unit: 'kg',
+    );
+
+    expect(ounces.baseUnit, 'g');
+    expect(ounces.totalBaseSize, 28.3495);
+    expect(ounces.displayUnitLabel, '100g');
+    expect(ounces.displayUnitPrice, grams.displayUnitPrice);
+    expect(pounds.baseUnit, 'g');
+    expect(pounds.totalBaseSize, 453.592);
+    expect(pounds.displayUnitLabel, '100g');
+    expect(pounds.displayUnitPrice, kilograms.displayUnitPrice);
+  });
+
+  test('compares fluid ounces against milliliters', () {
+    final fluidOunces = converter.calculate(
+      price: 29.5735,
+      itemCount: 1,
+      sizePerItem: 1,
+      unit: 'fl oz',
+    );
+    final milliliters = converter.calculate(
+      price: 29.5735,
+      itemCount: 1,
+      sizePerItem: 29.5735,
+      unit: 'ml',
+    );
+
+    expect(fluidOunces.baseUnit, 'ml');
+    expect(fluidOunces.totalBaseSize, 29.5735);
+    expect(fluidOunces.displayUnitLabel, '100ml');
+    expect(fluidOunces.displayUnitPrice, milliliters.displayUnitPrice);
+  });
+
   test('keeps legacy piece measurements safe', () {
     final result = converter.calculate(
       price: 20,

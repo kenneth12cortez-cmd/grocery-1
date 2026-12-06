@@ -50,11 +50,20 @@ class UnitConverter {
     } else if (normalizedUnit == 'kg') {
       multiplier = 1000;
       baseUnit = 'g';
+    } else if (normalizedUnit == 'oz') {
+      multiplier = 28.3495;
+      baseUnit = 'g';
+    } else if (normalizedUnit == 'lb') {
+      multiplier = 453.592;
+      baseUnit = 'g';
     } else if (normalizedUnit == 'ml') {
       multiplier = 1;
       baseUnit = 'ml';
     } else if (normalizedUnit == 'L' || normalizedUnit == 'l') {
       multiplier = 1000;
+      baseUnit = 'ml';
+    } else if (normalizedUnit == 'fl oz') {
+      multiplier = 29.5735;
       baseUnit = 'ml';
     } else if (normalizedUnit == 'pcs') {
       multiplier = 1;

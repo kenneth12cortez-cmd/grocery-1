@@ -117,10 +117,13 @@ class ShrinkflationHelper {
     switch (unit.trim()) {
       case 'g':
       case 'kg':
+      case 'oz':
+      case 'lb':
         return 'g';
       case 'ml':
       case 'L':
       case 'l':
+      case 'fl oz':
         return 'ml';
       case 'pcs':
         return 'pcs';

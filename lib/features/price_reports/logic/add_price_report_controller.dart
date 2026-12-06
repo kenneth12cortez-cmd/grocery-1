@@ -11,8 +11,11 @@ String _toSelectableMeasurement(String value) {
   switch (value) {
     case 'g':
     case 'kg':
+    case 'oz':
+    case 'lb':
     case 'ml':
     case 'L':
+    case 'fl oz':
       return value;
     default:
       return 'g';

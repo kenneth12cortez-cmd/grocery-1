@@ -101,9 +101,14 @@ class UnitCalculatorCard extends StatelessWidget {
                 Text(
                   visibleResult
                       ? '₱${displayPrice.toStringAsFixed(2)} / $displayLabel'
-                      : '— / ${measurement == 'g' || measurement == 'kg'
+                      : '— / ${measurement == 'g' ||
+                                measurement == 'kg' ||
+                                measurement == 'oz' ||
+                                measurement == 'lb'
                             ? '100g'
-                            : measurement == 'ml' || measurement == 'L'
+                            : measurement == 'ml' ||
+                                  measurement == 'L' ||
+                                  measurement == 'fl oz'
                             ? '100ml'
                             : 'unit'}',
                   style: const TextStyle(
@@ -199,8 +204,11 @@ class UnitCalculatorCard extends StatelessWidget {
         items: const [
           DropdownMenuItem(value: 'g', child: Text('g')),
           DropdownMenuItem(value: 'kg', child: Text('kg')),
+          DropdownMenuItem(value: 'oz', child: Text('oz')),
+          DropdownMenuItem(value: 'lb', child: Text('lb')),
           DropdownMenuItem(value: 'ml', child: Text('ml')),
           DropdownMenuItem(value: 'L', child: Text('L')),
+          DropdownMenuItem(value: 'fl oz', child: Text('fl oz')),
         ],
         onChanged: (value) {
           if (value != null) onMeasurementChanged(value);
@@ -306,8 +314,11 @@ class UnitCalculatorCard extends StatelessWidget {
         items: const [
           DropdownMenuItem(value: 'g', child: Text('g')),
           DropdownMenuItem(value: 'kg', child: Text('kg')),
+          DropdownMenuItem(value: 'oz', child: Text('oz')),
+          DropdownMenuItem(value: 'lb', child: Text('lb')),
           DropdownMenuItem(value: 'ml', child: Text('ml')),
           DropdownMenuItem(value: 'L', child: Text('L')),
+          DropdownMenuItem(value: 'fl oz', child: Text('fl oz')),
         ],
         onChanged: (value) {
           if (value != null) onMeasurementChanged(value);
