@@ -17,7 +17,7 @@ void main() {
             id: 7,
             name: 'Rice',
             brand: null,
-            category: 'Pantry',
+            categoryId: 1,
             ownerId: 'owner',
             createdAt: DateTime(2026),
           ),
@@ -56,7 +56,7 @@ class _EmptyProductsRepository implements ProductsRepository {
     required int productId,
     required String name,
     required String? brand,
-    required String? category,
+    required int? categoryId,
   }) => throw UnimplementedError();
 
   @override

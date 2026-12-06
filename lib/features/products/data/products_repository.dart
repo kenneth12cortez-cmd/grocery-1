@@ -24,12 +24,12 @@ class ProductsRepository {
     required int productId,
     required String name,
     required String? brand,
-    required String? category,
+    required int? categoryId,
   }) => _priceReportRepository.updateProduct(
     productId: productId,
     name: name,
     brand: brand,
-    category: category,
+    categoryId: categoryId,
   );
 
   Future<int> countProductPriceRecords(int productId) =>

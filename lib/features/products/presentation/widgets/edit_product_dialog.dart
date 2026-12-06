@@ -5,19 +5,24 @@ import '../../../stores/data/models/product_model.dart';
 class ProductFormValues {
   final String name;
   final String? brand;
-  final String? category;
+  final int? categoryId;
 
   const ProductFormValues({
     required this.name,
     required this.brand,
-    required this.category,
+    required this.categoryId,
   });
 }
 
 class EditProductDialog extends StatefulWidget {
   final Product product;
+  final List<ProductCategory> categories;
 
-  const EditProductDialog({super.key, required this.product});
+  const EditProductDialog({
+    super.key,
+    required this.product,
+    required this.categories,
+  });
 
   @override
   State<EditProductDialog> createState() => _EditProductDialogState();
@@ -27,23 +32,25 @@ class _EditProductDialogState extends State<EditProductDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _brandController;
-  late final TextEditingController _categoryController;
+  int? _selectedCategoryId;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.product.name);
     _brandController = TextEditingController(text: widget.product.brand ?? '');
-    _categoryController = TextEditingController(
-      text: widget.product.category ?? '',
-    );
+    _selectedCategoryId =
+        widget.categories.any(
+          (category) => category.id == widget.product.categoryId,
+        )
+        ? widget.product.categoryId
+        : null;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _brandController.dispose();
-    _categoryController.dispose();
     super.dispose();
   }
 
@@ -55,7 +62,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
       ProductFormValues(
         name: _nameController.text.trim(),
         brand: optionalValue(_brandController.text),
-        category: optionalValue(_categoryController.text),
+        categoryId: _selectedCategoryId,
       ),
     );
   }
@@ -93,15 +100,26 @@ class _EditProductDialogState extends State<EditProductDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _categoryController,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
+            DropdownButtonFormField<int?>(
+              initialValue: _selectedCategoryId,
+              hint: const Text('Uncategorized'),
               decoration: const InputDecoration(
-                labelText: 'Category (optional)',
+                labelText: 'Product category',
                 border: OutlineInputBorder(),
               ),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('Uncategorized'),
+                ),
+                ...widget.categories.map(
+                  (category) => DropdownMenuItem<int?>(
+                    value: category.id,
+                    child: Text(category.name),
+                  ),
+                ),
+              ],
+              onChanged: (value) => setState(() => _selectedCategoryId = value),
             ),
           ],
         ),

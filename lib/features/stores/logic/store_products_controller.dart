@@ -90,18 +90,15 @@ class StoreProductsController extends ChangeNotifier {
   }
 
   String categoryNameForProduct(Product product) {
-    final category = product.category?.trim();
-    return category == null || category.isEmpty ? 'Uncategorized' : category;
+    for (final category in categories) {
+      if (category.id == product.categoryId) return category.name;
+    }
+    return 'Uncategorized';
   }
 
-  List<Product> productsForCategory(String? categoryName) {
+  List<Product> productsForCategory(int? categoryId) {
     return filteredProducts
-        .where((product) {
-          final productCategory = product.category?.trim();
-          return categoryName == null
-              ? productCategory == null || productCategory.isEmpty
-              : productCategory == categoryName;
-        })
+        .where((product) => product.categoryId == categoryId)
         .toList(growable: false);
   }
 

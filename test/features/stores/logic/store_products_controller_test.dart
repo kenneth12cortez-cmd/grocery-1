@@ -100,7 +100,7 @@ Product _product(int id, String name) => Product(
   id: id,
   name: name,
   brand: null,
-  category: 'Pantry',
+  categoryId: 1,
   ownerId: 'owner',
   createdAt: DateTime(2026),
 );

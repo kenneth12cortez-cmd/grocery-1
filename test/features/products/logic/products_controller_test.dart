@@ -49,13 +49,13 @@ void main() {
       await controller.updateProduct(
         name: 'Updated Rice',
         brand: 'New Brand',
-        category: 'Grains',
+        categoryId: 2,
       ),
       isTrue,
     );
     expect(controller.product.name, 'Updated Rice');
     expect(controller.product.brand, 'New Brand');
-    expect(controller.product.category, 'Grains');
+    expect(controller.product.categoryId, 2);
   });
 
   test('ranks latest record per store by normalized unit price', () async {
@@ -222,12 +222,12 @@ class _FakeProductsRepository extends ProductsRepository {
     required int productId,
     required String name,
     required String? brand,
-    required String? category,
+    required int? categoryId,
   }) async => Product(
     id: productId,
     name: name,
     brand: brand,
-    category: category,
+    categoryId: categoryId,
     ownerId: 'owner',
     createdAt: DateTime(2026),
   );
@@ -242,7 +242,7 @@ Product _product() => Product(
   id: 7,
   name: 'Rice',
   brand: 'Fresh',
-  category: 'Pantry',
+  categoryId: 1,
   ownerId: 'owner',
   createdAt: DateTime(2026),
 );

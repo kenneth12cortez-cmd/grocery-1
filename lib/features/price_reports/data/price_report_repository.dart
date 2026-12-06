@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/utils/database_value_parser.dart';
 import '../../stores/data/models/store_model.dart';
 import '../../stores/data/models/product_model.dart';
 import 'models/price_report_model.dart';
@@ -15,10 +14,10 @@ class PriceReportRepository {
       'id, owner_id, product_id, store_id, price, item_count, '
       'size_per_item, measurement, total_size, unit_price, notes, '
       'recorded_at, created_at, '
-      'product:products(id, name, brand, category, '
+      'product:products(product_id, product_name, brand, category_id, '
       'owner_id, created_at), store:stores(id, name, owner_id, created_at)';
   static const _productColumns =
-      'id, owner_id, name, brand, category, created_at';
+      'product_id, product_name, brand, category_id, owner_id, created_at';
 
   Future<List<Store>> fetchStores() async {
     final ownerId = _currentUserId();
@@ -36,7 +35,7 @@ class PriceReportRepository {
         .from('products')
         .select(_productColumns)
         .eq('owner_id', ownerId)
-        .order('name');
+        .order('product_name');
     return rows
         .map<Product>((row) => Product.fromMap(row))
         .toList(growable: false);
@@ -134,7 +133,7 @@ class PriceReportRepository {
         .from('products')
         .select(_productColumns)
         .eq('owner_id', ownerId)
-        .order('id');
+        .order('product_id');
     final normalizedTarget = _normalizeProductName(normalizedName);
     for (final row in existingRows) {
       final product = Product.fromMap(row);
@@ -149,24 +148,12 @@ class PriceReportRepository {
         'A category is required to create a product.',
       );
     }
-    final categoryRow = await _client
-        .from('categories')
-        .select('category_name')
-        .eq('category_id', categoryId)
-        .single();
-    final categoryName = DatabaseValueParser.string(
-      categoryRow['category_name'],
-    );
-    if (categoryName == null || categoryName.trim().isEmpty) {
-      throw StateError('The selected product category could not be found.');
-    }
-
     final created = await _client
         .from('products')
         .insert({
-          'name': normalizedName,
+          'product_name': normalizedName,
           'brand': normalizedBrand.isEmpty ? null : normalizedBrand,
-          'category': categoryName.trim(),
+          'category_id': categoryId,
           'owner_id': ownerId,
         })
         .select(_productColumns)
@@ -178,7 +165,7 @@ class PriceReportRepository {
     required int productId,
     required String name,
     required String? brand,
-    required String? category,
+    required int? categoryId,
   }) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
@@ -188,11 +175,11 @@ class PriceReportRepository {
     final response = await _client
         .from('products')
         .update({
-          'name': normalizedName,
+          'product_name': normalizedName,
           'brand': _normalizeOptionalValue(brand),
-          'category': _normalizeOptionalValue(category),
+          'category_id': categoryId,
         })
-        .eq('id', productId)
+        .eq('product_id', productId)
         .eq('owner_id', ownerId)
         .select(_productColumns)
         .single();
@@ -219,7 +206,7 @@ class PriceReportRepository {
     await _client
         .from('products')
         .delete()
-        .eq('id', productId)
+        .eq('product_id', productId)
         .eq('owner_id', _currentUserId());
   }
 

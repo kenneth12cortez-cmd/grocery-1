@@ -62,15 +62,30 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   }
 
   Future<void> _editProduct() async {
+    final categories = await controller.loadCategories();
+    if (!mounted) return;
+    if (categories == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.error ?? 'Could not load product categories.',
+          ),
+        ),
+      );
+      return;
+    }
     final values = await showDialog<ProductFormValues>(
       context: context,
-      builder: (context) => EditProductDialog(product: controller.product),
+      builder: (context) => EditProductDialog(
+        product: controller.product,
+        categories: categories,
+      ),
     );
     if (values == null || !mounted) return;
     final success = await controller.updateProduct(
       name: values.name,
       brand: values.brand,
-      category: values.category,
+      categoryId: values.categoryId,
     );
     if (!mounted) return;
     if (success) {
@@ -420,11 +435,17 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         builder: (context, child) {
           final product = controller.product;
           final brand = product.brand?.trim();
-          final category = product.category?.trim();
-          final resolvedCategory = category != null && category.isNotEmpty
-              ? category
-              : _wasProductEdited
-              ? 'Uncategorized'
+          String? updatedCategoryName;
+          if (_wasProductEdited && product.categoryId != null) {
+            for (final category in controller.categories) {
+              if (category.id == product.categoryId) {
+                updatedCategoryName = category.name;
+                break;
+              }
+            }
+          }
+          final resolvedCategory = _wasProductEdited
+              ? updatedCategoryName ?? 'Uncategorized'
               : widget.categoryName;
           final subtitle = [
             if (brand != null && brand.isNotEmpty) brand,

@@ -151,8 +151,10 @@ class ProductsController extends ChangeNotifier {
   }
 
   String categoryNameForProduct(Product product) {
-    final category = product.category?.trim();
-    return category == null || category.isEmpty ? 'Uncategorized' : category;
+    for (final category in categories) {
+      if (category.id == product.categoryId) return category.name;
+    }
+    return 'Uncategorized';
   }
 
   ProductSummary summaryForProduct(Product product) {
@@ -210,6 +212,7 @@ class ProductDetailsController extends ChangeNotifier {
   }) : _repository = repository ?? ProductsRepository();
 
   List<Store> stores = [];
+  List<ProductCategory> categories = [];
   List<PriceReport> reports = [];
   List<ProductStoreComparison> comparisons = [];
   List<ProductHistoryEntry> history = [];
@@ -252,10 +255,22 @@ class ProductDetailsController extends ChangeNotifier {
     }
   }
 
+  Future<List<ProductCategory>?> loadCategories() async {
+    try {
+      categories = await _repository.fetchCategories();
+      notifyListeners();
+      return categories;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<bool> updateProduct({
     required String name,
     required String? brand,
-    required String? category,
+    required int? categoryId,
   }) async {
     if (isMutating) return false;
     isMutating = true;
@@ -266,7 +281,7 @@ class ProductDetailsController extends ChangeNotifier {
         productId: product.id,
         name: name,
         brand: brand,
-        category: category,
+        categoryId: categoryId,
       );
       return true;
     } catch (exception) {

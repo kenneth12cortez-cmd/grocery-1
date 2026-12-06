@@ -18,7 +18,7 @@ class Product {
   final int id;
   final String name;
   final String? brand;
-  final String? category;
+  final int? categoryId;
   final String ownerId;
   final DateTime createdAt;
 
@@ -26,7 +26,7 @@ class Product {
     required this.id,
     required this.name,
     required this.brand,
-    this.category,
+    required this.categoryId,
     required this.ownerId,
     required this.createdAt,
   });
@@ -36,10 +36,11 @@ class Product {
         DatabaseValueParser.dateTime(map['created_at']) ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return Product(
-      id: DatabaseValueParser.integer(map['id']) ?? 0,
-      name: DatabaseValueParser.string(map['name']) ?? 'Unnamed Product',
+      id: DatabaseValueParser.integer(map['product_id']) ?? 0,
+      name:
+          DatabaseValueParser.string(map['product_name']) ?? 'Unnamed Product',
       brand: DatabaseValueParser.string(map['brand']),
-      category: DatabaseValueParser.string(map['category']),
+      categoryId: DatabaseValueParser.integer(map['category_id']),
       ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
       createdAt: createdAt,
     );

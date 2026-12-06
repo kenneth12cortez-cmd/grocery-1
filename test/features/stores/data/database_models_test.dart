@@ -6,10 +6,10 @@ void main() {
   test('maps product fields and nullable values', () {
     final createdAt = DateTime.parse('2026-12-06T10:00:00Z');
     final product = Product.fromMap({
-      'id': 7,
-      'name': 'Apples',
+      'product_id': 7,
+      'product_name': 'Apples',
       'brand': null,
-      'category': 'Produce',
+      'category_id': 4,
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
     });
@@ -17,7 +17,7 @@ void main() {
     expect(product.id, 7);
     expect(product.name, 'Apples');
     expect(product.brand, isNull);
-    expect(product.category, 'Produce');
+    expect(product.categoryId, 4);
     expect(product.ownerId, 'owner-1');
     expect(product.createdAt, createdAt);
   });
@@ -48,10 +48,10 @@ void main() {
     () {
       final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
       final product = Product.fromMap({
-        'id': null,
-        'name': null,
+        'product_id': null,
+        'product_name': null,
         'brand': null,
-        'category': null,
+        'category_id': null,
         'owner_id': null,
         'created_at': null,
       });
@@ -69,7 +69,7 @@ void main() {
       expect(product.id, 0);
       expect(product.name, 'Unnamed Product');
       expect(product.brand, isNull);
-      expect(product.category, isNull);
+      expect(product.categoryId, isNull);
       expect(product.ownerId, '');
       expect(product.createdAt, epoch);
       expect(category.id, 0);
@@ -83,10 +83,10 @@ void main() {
 
   test('does not throw when database values have unexpected JSON types', () {
     final product = Product.fromMap({
-      'id': 'invalid',
-      'name': 12,
+      'product_id': 'invalid',
+      'product_name': 12,
       'brand': 42,
-      'category': 2.5,
+      'category_id': 2.5,
       'owner_id': 17,
       'created_at': 123,
     });
@@ -100,7 +100,7 @@ void main() {
     expect(product.id, 0);
     expect(product.name, 'Unnamed Product');
     expect(product.brand, isNull);
-    expect(product.category, isNull);
+    expect(product.categoryId, isNull);
     expect(product.ownerId, '');
     expect(
       product.createdAt,
