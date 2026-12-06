@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../products/presentation/pages/products_page.dart';
 import '../../../stores/presentation/pages/stores_page.dart';
 import '../../logic/dashboard_controller.dart';
 import '../widgets/dashboard_header.dart';
@@ -39,6 +40,13 @@ class _DashboardPageState extends State<DashboardPage> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const StoresPage()),
+    );
+  }
+
+  void openProducts() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ProductsPage()),
     );
   }
 
@@ -84,6 +92,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   title: controller.storesTitle,
                   description: controller.storesDescription,
                   onTap: openStores,
+                ),
+                const SizedBox(height: 12),
+                DashboardStoreCard(
+                  title: 'Compare Products',
+                  description: 'Find the best unit prices across stores',
+                  onTap: openProducts,
                 ),
               ],
             ),
