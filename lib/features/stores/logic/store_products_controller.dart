@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../price_reports/data/models/price_report_model.dart';
 import '../../price_reports/data/price_report_repository.dart';
 import '../data/models/product_model.dart';
+import '../data/models/store_model.dart';
 
 class StoreProductsController extends ChangeNotifier {
   final int storeId;
@@ -16,7 +17,9 @@ class StoreProductsController extends ChangeNotifier {
 
   List<ProductCategory> categories = [];
   List<Product> products = [];
+  List<Store> stores = [];
   List<PriceReport> reports = [];
+  Map<int, List<PriceReport>> comparisonReportsByProductId = {};
   bool isLoading = false;
   String? error;
   String searchQuery = '';
@@ -41,12 +44,20 @@ class StoreProductsController extends ChangeNotifier {
       categories = await _repository.fetchCategories();
       final allProducts = await _repository.fetchProducts();
       reports = await _repository.fetchPriceEntries(storeId: storeId);
+      final allReports = await _repository.fetchPriceEntries();
+      stores = await _repository.fetchStores();
       final reportedProductIds = reports
           .map((report) => report.productId)
           .toSet();
       products = allProducts
           .where((product) => reportedProductIds.contains(product.id))
           .toList(growable: false);
+      comparisonReportsByProductId = {};
+      for (final report in allReports) {
+        comparisonReportsByProductId
+            .putIfAbsent(report.productId, () => [])
+            .add(report);
+      }
     } catch (exception) {
       error = exception.toString();
     } finally {
@@ -91,5 +102,19 @@ class StoreProductsController extends ChangeNotifier {
     return reports
         .where((report) => report.productId == productId)
         .toList(growable: false);
+  }
+
+  List<PriceReport> comparisonReportsForProduct(int productId) {
+    final seenStoreIds = <int>{};
+    return (comparisonReportsByProductId[productId] ?? const <PriceReport>[])
+        .where((report) => seenStoreIds.add(report.storeId))
+        .toList(growable: false);
+  }
+
+  String storeNameForId(int id) {
+    for (final store in stores) {
+      if (store.id == id) return store.name;
+    }
+    return 'Store $id';
   }
 }

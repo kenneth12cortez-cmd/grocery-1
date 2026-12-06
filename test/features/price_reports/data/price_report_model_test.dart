@@ -86,7 +86,7 @@ void main() {
     expect(report.id, isNull);
     expect(report.ownerId, '');
     expect(report.productId, 0);
-    expect(report.storeId, isNull);
+    expect(report.storeId, 0);
     expect(report.price, 0.0);
     expect(report.itemCount, 1);
     expect(report.sizePerItem, 1.0);
@@ -138,7 +138,7 @@ void main() {
     expect(report.id, 7);
     expect(report.ownerId, '');
     expect(report.productId, 10);
-    expect(report.storeId, isNull);
+    expect(report.storeId, 0);
     expect(report.price, 19.95);
     expect(report.itemCount, 1);
     expect(report.sizePerItem, 1);

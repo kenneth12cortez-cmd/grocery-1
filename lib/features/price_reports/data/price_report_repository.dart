@@ -18,17 +18,21 @@ class PriceReportRepository {
       'product_id, product_name, brand, category_id, store_id, owner_id, created_at';
 
   Future<List<Store>> fetchStores() async {
+    final ownerId = _currentUserId();
     final rows = await _client
         .from('stores')
         .select('id, name, owner_id, created_at')
+        .eq('owner_id', ownerId)
         .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
   }
 
   Future<List<Product>> fetchProducts() async {
+    final ownerId = _currentUserId();
     final rows = await _client
         .from('products')
         .select(_productColumns)
+        .eq('owner_id', ownerId)
         .order('product_name');
     return rows
         .map<Product>((row) => Product.fromMap(row))
@@ -49,7 +53,10 @@ class PriceReportRepository {
     int? productId,
     int? storeId,
   }) async {
-    var query = _client.from('price_records').select(_priceEntryColumns);
+    var query = _client
+        .from('price_records')
+        .select(_priceEntryColumns)
+        .eq('owner_id', _currentUserId());
     if (productId != null) {
       query = query.eq('product_id', productId);
     }
@@ -108,7 +115,7 @@ class PriceReportRepository {
   Future<Product> findOrCreateProduct({
     required String name,
     required String brand,
-    required int categoryId,
+    required int? categoryId,
   }) async {
     final normalizedName = name.trim();
     final normalizedBrand = brand.trim();
@@ -116,24 +123,34 @@ class PriceReportRepository {
       throw ArgumentError.value(name, 'name', 'Product name cannot be empty.');
     }
 
-    final existing = await _client
+    final ownerId = _currentUserId();
+    final existingRows = await _client
         .from('products')
         .select(_productColumns)
-        .eq('product_name', normalizedName)
-        .eq('brand', normalizedBrand)
-        .limit(1)
-        .maybeSingle();
-    if (existing != null) {
-      return Product.fromMap(existing);
+        .eq('owner_id', ownerId)
+        .order('product_id');
+    final normalizedTarget = _normalizeProductName(normalizedName);
+    for (final row in existingRows) {
+      final product = Product.fromMap(row);
+      if (_normalizeProductName(product.name) == normalizedTarget) {
+        return product;
+      }
+    }
+    if (categoryId == null) {
+      throw ArgumentError.value(
+        categoryId,
+        'categoryId',
+        'A category is required to create a product.',
+      );
     }
 
     final created = await _client
         .from('products')
         .insert({
           'product_name': normalizedName,
-          'brand': normalizedBrand,
+          'brand': normalizedBrand.isEmpty ? null : normalizedBrand,
           'category_id': categoryId,
-          'owner_id': _currentUserId(),
+          'owner_id': ownerId,
         })
         .select(_productColumns)
         .single();
@@ -147,4 +164,7 @@ class PriceReportRepository {
     }
     return userId;
   }
+
+  String _normalizeProductName(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 }

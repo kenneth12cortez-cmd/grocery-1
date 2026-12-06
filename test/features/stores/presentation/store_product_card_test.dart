@@ -21,7 +21,7 @@ void main() {
     final latest = PriceReport(
       id: 2,
       productId: product.id,
-      storeId: product.storeId,
+      storeId: 3,
       price: 85,
       itemCount: 2,
       sizePerItem: 250,
@@ -55,7 +55,7 @@ void main() {
     final previous = PriceReport(
       id: 1,
       productId: product.id,
-      storeId: product.storeId,
+      storeId: 3,
       price: 85,
       itemCount: 2,
       sizePerItem: 250,
@@ -65,7 +65,7 @@ void main() {
     final latest = PriceReport(
       id: 2,
       productId: product.id,
-      storeId: product.storeId,
+      storeId: 3,
       price: 85,
       itemCount: 2,
       sizePerItem: 200,
@@ -87,5 +87,47 @@ void main() {
     );
 
     expect(find.textContaining('Possible shrinkflation'), findsOneWidget);
+  });
+
+  testWidgets('compares latest prices for the same product across stores', (
+    tester,
+  ) async {
+    final currentStoreReport = PriceReport(
+      productId: product.id,
+      storeId: 3,
+      price: 85,
+      itemCount: 2,
+      sizePerItem: 250,
+      measurement: 'g',
+      recordedAt: DateTime.utc(2026, 12, 6),
+    );
+    final otherStoreReport = PriceReport(
+      productId: product.id,
+      storeId: 4,
+      price: 90,
+      itemCount: 2,
+      sizePerItem: 250,
+      measurement: 'g',
+      recordedAt: DateTime.utc(2026, 12, 6),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StoreProductCard(
+            product: product,
+            categoryName: 'Drinks',
+            reports: [currentStoreReport],
+            comparisonReports: [currentStoreReport, otherStoreReport],
+            storeNameForId: (id) => id == 4 ? 'Another Market' : 'Market',
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Latest prices at other stores'), findsOneWidget);
+    expect(find.text('Another Market'), findsOneWidget);
+    expect(find.text('₱18.00 / 100g'), findsOneWidget);
   });
 }

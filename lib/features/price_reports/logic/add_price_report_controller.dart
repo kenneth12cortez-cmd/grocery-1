@@ -6,6 +6,7 @@ import '../data/models/price_report_model.dart';
 import '../data/price_report_repository.dart';
 import '../../stores/data/models/product_model.dart';
 import '../../stores/data/models/store_model.dart';
+import '../../stores/data/store_repository.dart';
 
 String _toSelectableMeasurement(String value) {
   switch (value) {
@@ -24,6 +25,7 @@ String _toSelectableMeasurement(String value) {
 
 class AddPriceReportController extends ChangeNotifier {
   final PriceReportRepository _repository;
+  final StoreRepository? _storeRepository;
   final UnitConverter _unitConverter;
   final PriceReport? existingEntry;
   bool _disposed = false;
@@ -42,6 +44,7 @@ class AddPriceReportController extends ChangeNotifier {
     int? categoryId,
     this.existingEntry,
     PriceReportRepository? repository,
+    this._storeRepository,
     this._unitConverter = const UnitConverter(),
   }) : _repository = repository ?? PriceReportRepository(),
        selectedStoreId = storeId ?? existingEntry?.storeId,
@@ -76,6 +79,7 @@ class AddPriceReportController extends ChangeNotifier {
   String notesText;
   DateTime recordedAt;
   bool isSubmitting = false;
+  bool isCreatingStore = false;
   bool isLoading = false;
   String? message;
   String? optionsError;
@@ -208,6 +212,30 @@ class AddPriceReportController extends ChangeNotifier {
     }
   }
 
+  Future<Store?> createStore(String name) async {
+    if (isCreatingStore) return null;
+    isCreatingStore = true;
+    message = null;
+    notifyListeners();
+    try {
+      final store = await (_storeRepository ?? StoreRepository()).createStore(
+        name,
+      );
+      if (!stores.any((existing) => existing.id == store.id)) {
+        stores.add(store);
+      }
+      selectedStoreId = store.id;
+      message = 'Store added successfully.';
+      return store;
+    } catch (error) {
+      message = 'Failed to add store: $error';
+      return null;
+    } finally {
+      isCreatingStore = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> submitReport({
     required String priceText,
     required String notes,
@@ -236,7 +264,8 @@ class AddPriceReportController extends ChangeNotifier {
       return false;
     }
 
-    if (selectedStoreId == null) {
+    final storeId = selectedStoreId;
+    if (storeId == null || !stores.any((store) => store.id == storeId)) {
       message = 'Select a store.';
       notifyListeners();
       return false;
@@ -246,12 +275,6 @@ class AddPriceReportController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    if (isNewProduct && selectedCategoryId == null) {
-      message = 'Select a product category.';
-      notifyListeners();
-      return false;
-    }
-
     final price = double.parse(priceText.trim());
     final sizePerItem = _sizePerItemForCalculation(itemCount, sizeInput);
     final calculation = _unitConverter.calculate(
@@ -282,7 +305,7 @@ class AddPriceReportController extends ChangeNotifier {
         final product = await _repository.findOrCreateProduct(
           name: productName,
           brand: brand,
-          categoryId: selectedCategoryId!,
+          categoryId: selectedCategoryId,
         );
         productId = product.id;
         selectedProductId = productId;
@@ -290,9 +313,9 @@ class AddPriceReportController extends ChangeNotifier {
 
       final entry = PriceReport(
         id: existingEntry?.id,
-        ownerId: existingEntry?.ownerId,
+        ownerId: existingEntry?.ownerId ?? '',
         productId: productId,
-        storeId: selectedStoreId,
+        storeId: storeId,
         price: price,
         itemCount: itemCount,
         sizePerItem: sizePerItem,
@@ -360,7 +383,7 @@ class AddPriceReportController extends ChangeNotifier {
   Future<Product> findOrCreateProduct({
     required String name,
     required String brand,
-    required int categoryId,
+    required int? categoryId,
   }) {
     return _repository.findOrCreateProduct(
       name: name,

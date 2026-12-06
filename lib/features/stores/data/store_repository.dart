@@ -9,7 +9,12 @@ class StoreRepository {
     : _client = client ?? Supabase.instance.client;
 
   Future<List<Store>> fetchStores() async {
-    final rows = await _client.from('stores').select().order('id');
+    final ownerId = _currentUserId();
+    final rows = await _client
+        .from('stores')
+        .select()
+        .eq('owner_id', ownerId)
+        .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
   }
 
@@ -33,16 +38,30 @@ class StoreRepository {
   }
 
   Future<void> deleteStore(int storeId) async {
+    final ownerId = _currentUserId();
     final reports = await _client
         .from('price_records')
         .select('id')
         .eq('store_id', storeId)
+        .eq('owner_id', ownerId)
         .limit(1);
 
     if (reports.isNotEmpty) {
       throw StateError('This store has price reports and cannot be deleted.');
     }
 
-    await _client.from('stores').delete().eq('id', storeId);
+    await _client
+        .from('stores')
+        .delete()
+        .eq('id', storeId)
+        .eq('owner_id', ownerId);
+  }
+
+  String _currentUserId() {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('A signed-in user is required for store changes.');
+    }
+    return userId;
   }
 }

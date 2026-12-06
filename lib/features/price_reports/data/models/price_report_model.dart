@@ -3,9 +3,9 @@ import '../../../../core/utils/unit_converter.dart';
 
 class PriceReport {
   final int? id;
-  final String? ownerId;
+  final String ownerId;
   final int productId;
-  final int? storeId;
+  final int storeId;
   final double price;
   final int itemCount;
   final double sizePerItem;
@@ -25,9 +25,9 @@ class PriceReport {
 
   factory PriceReport({
     int? id,
-    String? ownerId,
+    String ownerId = '',
     required int productId,
-    int? storeId,
+    required int storeId,
     required double price,
     int itemCount = 1,
     double sizePerItem = 1,
@@ -108,7 +108,7 @@ class PriceReport {
       id: DatabaseValueParser.integer(map['id']),
       ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
       productId: DatabaseValueParser.integer(map['product_id']) ?? 0,
-      storeId: DatabaseValueParser.integer(map['store_id']),
+      storeId: DatabaseValueParser.integer(map['store_id']) ?? 0,
       price: DatabaseValueParser.decimal(map['price']) ?? 0.0,
       itemCount: DatabaseValueParser.integer(map['item_count']) ?? 1,
       sizePerItem: DatabaseValueParser.decimal(map['size_per_item']) ?? 1.0,

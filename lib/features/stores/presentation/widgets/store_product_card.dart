@@ -11,6 +11,8 @@ class StoreProductCard extends StatelessWidget {
   final Product product;
   final String categoryName;
   final List<PriceReport> reports;
+  final List<PriceReport> comparisonReports;
+  final String Function(int storeId) storeNameForId;
   final VoidCallback onTap;
 
   const StoreProductCard({
@@ -18,8 +20,12 @@ class StoreProductCard extends StatelessWidget {
     required this.product,
     required this.categoryName,
     required this.reports,
+    this.comparisonReports = const [],
+    this.storeNameForId = _defaultStoreName,
     required this.onTap,
   });
+
+  static String _defaultStoreName(int storeId) => 'Store $storeId';
 
   PriceReport? get _latestReport => reports.isEmpty ? null : reports.first;
 
@@ -209,9 +215,47 @@ class StoreProductCard extends StatelessWidget {
                   .skip(1)
                   .map((report) => PriceReportItem(report: report)),
             ],
+            ..._buildStoreComparisons(),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _buildStoreComparisons() {
+    final currentStoreId = reports.isEmpty ? null : reports.first.storeId;
+    final otherStoreReports = comparisonReports
+        .where((report) => report.storeId != currentStoreId)
+        .toList(growable: false);
+    if (otherStoreReports.isEmpty) return const [];
+
+    return [
+      const Divider(),
+      const Text(
+        'Latest prices at other stores',
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+      ),
+      ...otherStoreReports.map((report) {
+        final calculation = _calculationFor(report);
+        final unitPrice = calculation.displayUnitPrice;
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(child: Text(storeNameForId(report.storeId))),
+              Text(Formatters.currency(report.price)),
+              if (unitPrice != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '${Formatters.currency(unitPrice)}'
+                  ' / ${calculation.displayUnitLabel}',
+                  style: const TextStyle(color: Colors.grey),
+                ),
+              ],
+            ],
+          ),
+        );
+      }),
+    ];
   }
 }

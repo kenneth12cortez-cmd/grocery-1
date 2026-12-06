@@ -77,6 +77,10 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
             product: product,
             categoryName: controller.categoryNameForProduct(product),
             reports: reports,
+            comparisonReports: controller.comparisonReportsForProduct(
+              product.id,
+            ),
+            storeNameForId: controller.storeNameForId,
             onTap: () => openPriceReport(product: product),
           );
         }),
