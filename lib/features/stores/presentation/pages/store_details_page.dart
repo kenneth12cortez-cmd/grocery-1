@@ -64,8 +64,6 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
     final success = await storeController.updateStore(
       store.id,
       name: values.name,
-      branch: values.branch,
-      location: values.location,
     );
     if (!mounted) return;
     if (success) {
@@ -73,12 +71,6 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
         store = Store(
           id: store.id,
           name: values.name,
-          branch: values.branch?.trim().isEmpty ?? true
-              ? null
-              : values.branch!.trim(),
-          location: values.location?.trim().isEmpty ?? true
-              ? null
-              : values.location!.trim(),
           ownerId: store.ownerId,
           createdAt: store.createdAt,
         );

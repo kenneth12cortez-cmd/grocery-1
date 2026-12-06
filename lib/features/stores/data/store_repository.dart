@@ -13,17 +13,13 @@ class StoreRepository {
     final ownerId = _currentUserId();
     final rows = await _client
         .from('stores')
-        .select('id, name, branch, location, owner_id, created_at')
+        .select('id, name, owner_id, created_at')
         .eq('owner_id', ownerId)
         .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
   }
 
-  Future<Store> createStore(
-    String name, {
-    String? branch,
-    String? location,
-  }) async {
+  Future<Store> createStore(String name) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Store name cannot be empty.');
@@ -36,23 +32,13 @@ class StoreRepository {
 
     final row = await _client
         .from('stores')
-        .insert({
-          'name': normalizedName,
-          'branch': _optionalText(branch),
-          'location': _optionalText(location),
-          'owner_id': ownerId,
-        })
-        .select('id, name, branch, location, owner_id, created_at')
+        .insert({'name': normalizedName, 'owner_id': ownerId})
+        .select('id, name, owner_id, created_at')
         .single();
     return Store.fromMap(row);
   }
 
-  Future<Store> updateStore(
-    int storeId, {
-    required String name,
-    String? branch,
-    String? location,
-  }) async {
+  Future<Store> updateStore(int storeId, {required String name}) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Store name cannot be empty.');
@@ -60,14 +46,10 @@ class StoreRepository {
     final ownerId = _currentUserId();
     final row = await _client
         .from('stores')
-        .update({
-          'name': normalizedName,
-          'branch': _optionalText(branch),
-          'location': _optionalText(location),
-        })
+        .update({'name': normalizedName})
         .eq('id', storeId)
         .eq('owner_id', ownerId)
-        .select('id, name, branch, location, owner_id, created_at')
+        .select('id, name, owner_id, created_at')
         .single();
     return Store.fromMap(row);
   }
@@ -110,11 +92,6 @@ class StoreRepository {
         .delete()
         .eq('id', storeId)
         .eq('owner_id', ownerId);
-  }
-
-  String? _optionalText(String? value) {
-    final normalized = value?.trim();
-    return normalized == null || normalized.isEmpty ? null : normalized;
   }
 
   String _currentUserId() {

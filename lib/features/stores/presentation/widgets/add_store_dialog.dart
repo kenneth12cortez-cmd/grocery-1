@@ -4,14 +4,8 @@ import '../../data/models/store_model.dart';
 
 class StoreFormValues {
   final String name;
-  final String? branch;
-  final String? location;
 
-  const StoreFormValues({
-    required this.name,
-    required this.branch,
-    required this.location,
-  });
+  const StoreFormValues({required this.name});
 }
 
 class AddStoreDialog extends StatefulWidget {
@@ -26,35 +20,24 @@ class AddStoreDialog extends StatefulWidget {
 class _AddStoreDialogState extends State<AddStoreDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _branchController;
-  late final TextEditingController _locationController;
 
   @override
   void initState() {
     super.initState();
     final store = widget.initialStore;
     _nameController = TextEditingController(text: store?.name ?? '');
-    _branchController = TextEditingController(text: store?.branch ?? '');
-    _locationController = TextEditingController(text: store?.location ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _branchController.dispose();
-    _locationController.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      StoreFormValues(
-        name: _nameController.text.trim(),
-        branch: _branchController.text.trim(),
-        location: _locationController.text.trim(),
-      ),
-    );
+    Navigator.of(context)
+        .pop(StoreFormValues(name: _nameController.text.trim()));
   }
 
   @override
@@ -78,27 +61,6 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
                     : null,
                 decoration: const InputDecoration(
                   labelText: 'Store Name',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _branchController,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Branch (optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _locationController,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Location (optional)',
                   border: OutlineInputBorder(),
                 ),
               ),

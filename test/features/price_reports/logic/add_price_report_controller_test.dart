@@ -183,11 +183,7 @@ class _CapturingStoreRepository extends StoreRepository {
     : super(client: SupabaseClient('http://localhost:54321', 'test-key'));
 
   @override
-  Future<Store> createStore(
-    String name, {
-    String? branch,
-    String? location,
-  }) async =>
+  Future<Store> createStore(String name) async =>
       Store(id: 12, name: name, ownerId: 'owner', createdAt: DateTime(2026));
 }
 

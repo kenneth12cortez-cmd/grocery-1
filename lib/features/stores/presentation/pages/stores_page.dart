@@ -44,11 +44,7 @@ class _StoresPageState extends State<StoresPage> {
     );
     if (values == null || !mounted) return;
 
-    final success = await controller.addStore(
-      values.name,
-      branch: values.branch,
-      location: values.location,
-    );
+    final success = await controller.addStore(values.name);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

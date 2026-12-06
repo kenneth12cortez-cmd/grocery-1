@@ -170,16 +170,11 @@ class StoresController extends ChangeNotifier {
     if (query.isEmpty) return stores;
 
     return stores
-        .where(
-          (store) =>
-              store.name.toLowerCase().contains(query) ||
-              (store.branch?.toLowerCase().contains(query) ?? false) ||
-              (store.location?.toLowerCase().contains(query) ?? false),
-        )
+        .where((store) => store.name.toLowerCase().contains(query))
         .toList(growable: false);
   }
 
-  Future<bool> addStore(String name, {String? branch, String? location}) async {
+  Future<bool> addStore(String name) async {
     if (name.trim().isEmpty) {
       error = 'Store name cannot be empty.';
       notifyListeners();
@@ -191,11 +186,7 @@ class StoresController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final store = await _repository.createStore(
-        name.trim(),
-        branch: branch,
-        location: location,
-      );
+      final store = await _repository.createStore(name.trim());
       stores = [...stores, store]
         ..sort((first, second) => first.id.compareTo(second.id));
       return true;
@@ -208,12 +199,7 @@ class StoresController extends ChangeNotifier {
     }
   }
 
-  Future<bool> updateStore(
-    int storeId, {
-    required String name,
-    String? branch,
-    String? location,
-  }) async {
+  Future<bool> updateStore(int storeId, {required String name}) async {
     if (name.trim().isEmpty) {
       error = 'Store name cannot be empty.';
       notifyListeners();
@@ -225,12 +211,7 @@ class StoresController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final updated = await _repository.updateStore(
-        storeId,
-        name: name,
-        branch: branch,
-        location: location,
-      );
+      final updated = await _repository.updateStore(storeId, name: name);
       stores = [
         for (final store in stores)
           if (store.id == storeId) updated else store,

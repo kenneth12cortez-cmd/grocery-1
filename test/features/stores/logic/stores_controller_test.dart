@@ -68,17 +68,8 @@ void main() {
     addTearDown(controller.dispose);
     await controller.loadStores();
 
-    expect(
-      await controller.updateStore(
-        12,
-        name: 'New Market',
-        branch: 'Downtown',
-        location: 'Main Street',
-      ),
-      isTrue,
-    );
+    expect(await controller.updateStore(12, name: 'New Market'), isTrue);
     expect(controller.stores.single.name, 'New Market');
-    expect(controller.stores.single.branch, 'Downtown');
 
     expect(await controller.priceRecordCount(12), 3);
     expect(await controller.deleteStore(12), isTrue);
@@ -108,35 +99,22 @@ class _FakeStoreRepository extends StoreRepository {
   Future<int> countPriceRecords(int storeId) async => 3;
 
   @override
-  Future<Store> createStore(
-    String name, {
-    String? branch,
-    String? location,
-  }) async {
+  Future<Store> createStore(String name) async {
     createCalls++;
     createdName = name;
     if (createError case final error?) throw error;
     return Store(
       id: 12,
       name: name,
-      branch: branch,
-      location: location,
       ownerId: 'owner',
       createdAt: DateTime(2026),
     );
   }
 
   @override
-  Future<Store> updateStore(
-    int storeId, {
-    required String name,
-    String? branch,
-    String? location,
-  }) async => Store(
+  Future<Store> updateStore(int storeId, {required String name}) async => Store(
     id: storeId,
     name: name,
-    branch: branch,
-    location: location,
     ownerId: 'owner',
     createdAt: DateTime(2026),
   );

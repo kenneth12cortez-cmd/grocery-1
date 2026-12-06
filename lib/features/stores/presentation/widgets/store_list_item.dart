@@ -17,12 +17,6 @@ class StoreListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final details = [store.branch, store.location]
-        .whereType<String>()
-        .map((value) => value.trim())
-        .where((value) => value.isNotEmpty)
-        .toSet()
-        .join(' · ');
     final summaryLabel = summary.bestPriceCount > 0
         ? 'Best price on ${summary.bestPriceCount} '
               '${summary.bestPriceCount == 1 ? 'item' : 'items'}'
@@ -61,14 +55,6 @@ class StoreListItem extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (details.isNotEmpty)
-                      Text(
-                        details,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 13,
-                        ),
-                      ),
                     const SizedBox(height: 8),
                     Text(
                       '${summary.trackedProductCount} '

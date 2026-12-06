@@ -32,15 +32,10 @@ void main() {
 
     expect(find.text('Store name cannot be empty.'), findsOneWidget);
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), '  Market  ');
-    await tester.enterText(fields.at(1), ' Downtown ');
-    await tester.enterText(fields.at(2), ' Main Street ');
+    await tester.enterText(find.byType(TextFormField), '  Market  ');
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
     expect(submitted?.name, 'Market');
-    expect(submitted?.branch, 'Downtown');
-    expect(submitted?.location, 'Main Street');
   });
 }
