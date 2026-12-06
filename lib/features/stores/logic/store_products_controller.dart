@@ -1,0 +1,157 @@
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../price_reports/data/models/price_report_model.dart';
+import '../data/models/product_model.dart';
+
+class StoreProductsController extends ChangeNotifier {
+  final int storeId;
+  final SupabaseClient _client;
+  bool _disposed = false;
+
+  StoreProductsController({
+    required this.storeId,
+    SupabaseClient? client,
+  }) : _client = client ?? Supabase.instance.client;
+
+  List<ProductCategory> categories = [];
+  List<Product> products = [];
+  List<PriceReport> reports = [];
+  bool isLoading = false;
+  String? error;
+  String searchQuery = '';
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  Future<void> loadProducts() async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+
+    try {
+      final categoryRows = await _client
+          .from('categories')
+          .select('category_id, category_name')
+          .order('category_id');
+
+      final productRows = await _client
+          .from('products')
+          .select('product_id, product_name, brand, category_id')
+          .eq('store_id', storeId)
+          .order('category_id')
+          .order('product_id');
+
+      final reportRows = await _client
+          .from('price_records')
+          .select('product_id, price, notes, created_at')
+          .eq('store_id', storeId)
+          .order('created_at', ascending: false);
+
+      categories = categoryRows
+          .map<ProductCategory>((row) => ProductCategory.fromJson(row))
+          .toList(growable: false);
+
+      products = productRows
+          .map<Product>((row) => Product.fromJson(row))
+          .toList(growable: false);
+
+      reports = reportRows
+          .map<PriceReport>((row) => PriceReport.fromJson(row))
+          .toList(growable: false);
+    } catch (exception) {
+      error = exception.toString();
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void setSearchQuery(String query) {
+    searchQuery = query;
+    notifyListeners();
+  }
+
+  List<Product> get filteredProducts {
+    final query = searchQuery.trim().toLowerCase();
+
+    if (query.isEmpty) return products;
+
+    return products.where((product) {
+      return product.name.toLowerCase().contains(query) ||
+          product.brand.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
+
+  Future<bool> addProduct({
+    required String name,
+    required String brand,
+    required int categoryId,
+  }) async {
+    if (name.trim().isEmpty) {
+      error = 'Product name cannot be empty.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      await _client.from('products').insert({
+        'product_name': name.trim(),
+        'brand': brand.trim().isEmpty ? null : brand.trim(),
+        'category_id': categoryId,
+        'store_id': storeId,
+      });
+
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteProduct(int productId) async {
+    if (reportsForProduct(productId).isNotEmpty) {
+      error = 'This product has price reports and cannot be deleted.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      await _client
+          .from('products')
+          .delete()
+          .eq('product_id', productId)
+          .eq('store_id', storeId);
+
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  List<Product> productsForCategory(int categoryId) {
+    return filteredProducts
+        .where((product) => product.categoryId == categoryId)
+        .toList(growable: false);
+  }
+
+  List<PriceReport> reportsForProduct(int productId) {
+    return reports
+        .where((report) => report.productId == productId)
+        .toList(growable: false);
+  }
+}

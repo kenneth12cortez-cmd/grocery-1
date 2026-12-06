@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../logic/auth_controller.dart';
+import '../widgets/auth_header.dart';
+import '../widgets/auth_text_field.dart';
 import 'register_page.dart';
-import 'dashboard_page.dart';
+import '../../../dashboard/presentation/pages/dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,67 +14,45 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  late final AuthController controller;
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  bool isLoading = false;
+  @override
+  void initState() {
+    super.initState();
+    controller = AuthController();
+  }
 
-  // Login button
   Future<void> login() async {
-    final email = emailController.text.trim();
-    final password = passwordController.text;
+    final success = await controller.login(
+      email: emailController.text,
+      password: passwordController.text,
+    );
+    if (!mounted) return;
 
-    if (email.isEmpty || password.isEmpty) {
-      showMessage('Please enter your email and password.');
-      return;
-    }
-
-    if (!email.contains('@') || !email.contains('.')) {
-      showMessage('Please enter a valid email address.');
-      return;
-    }
-
-    setState(() {
-      isLoading = true;
-    });
-
-    try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
-
-      if (!mounted) return;
-
+    if (success) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const DashboardPage()),
       );
-    } on AuthException catch (error) {
-      if (mounted) {
-        showMessage(error.message);
-      }
-    } catch (error) {
-      if (mounted) {
-        showMessage('Login failed. Please try again.');
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      return;
     }
+
+    showMessage();
   }
 
-  // Message display
-  void showMessage(String message) {
+  void showMessage() {
+    final message = controller.message;
+    if (message == null) return;
+    controller.clearMessage();
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   void dispose() {
+    controller.dispose();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -80,7 +60,9 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, child) => Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -88,24 +70,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Freshly header
-              Container(
-                height: 150,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF9AE2AA),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'FRESHLY',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 3,
-                  ),
-                ),
-              ),
+              const AuthHeader(),
 
               const SizedBox(height: 30),
 
@@ -118,35 +83,19 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 25),
 
               // Email input
-              TextField(
+              AuthTextField(
                 controller: emailController,
+                hintText: 'Email',
                 keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'Email',
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
               ),
 
               const SizedBox(height: 15),
 
               // Password input
-              TextField(
+              AuthTextField(
                 controller: passwordController,
+                hintText: 'Password',
                 obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Password',
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
               ),
 
               const SizedBox(height: 25),
@@ -155,7 +104,7 @@ class _LoginPageState extends State<LoginPage> {
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: isLoading ? null : login,
+                  onPressed: controller.isLoading ? null : login,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF79CE8D),
                     foregroundColor: Colors.white,
@@ -163,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: isLoading
+                  child: controller.isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text('Login', style: TextStyle(fontSize: 16)),
                 ),
@@ -173,7 +122,7 @@ class _LoginPageState extends State<LoginPage> {
 
               // Register navigation
               TextButton(
-                onPressed: isLoading
+                onPressed: controller.isLoading
                     ? null
                     : () {
                         Navigator.push(
@@ -191,6 +140,7 @@ class _LoginPageState extends State<LoginPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
