@@ -19,6 +19,10 @@ void main() {
     expect(summary?.report.id, 4);
     expect(summary?.storeName, 'Best Market');
     expect(summary?.calculation.displayUnitPrice, 50);
+    final productSummary = listController.summaryForProduct(product);
+    expect(productSummary.storeCount, 3);
+    expect(productSummary.savingsVsHighestPercent, closeTo(16.6667, 0.001));
+    expect(productSummary.bestPrice?.report.id, 4);
 
     final detailsController = ProductDetailsController(
       product: product,
@@ -45,6 +49,10 @@ void main() {
       closeTo(20, 0.000001),
     );
     expect(detailsController.comparisons, hasLength(3));
+    expect(detailsController.metrics.storeCount, 3);
+    expect(detailsController.metrics.lowestCurrent?.storeName, 'Best Market');
+    expect(detailsController.metrics.averageUnitPrice, closeTo(55, 0.000001));
+    expect(detailsController.metrics.maxSpreadPercent, closeTo(20, 0.000001));
     expect(detailsController.history.map((entry) => entry.report.id), [
       4,
       3,
@@ -52,11 +60,82 @@ void main() {
       1,
     ]);
   });
+
+  test(
+    'flags shrinkflation only when the latest store record triggers it',
+    () async {
+      final product = _product();
+      final triggeringRepository = _FakeProductsRepository(
+        reports: [
+          _report(
+            id: 1,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 1),
+            sizePerItem: 1000,
+          ),
+          _report(
+            id: 2,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 2),
+            sizePerItem: 900,
+          ),
+        ],
+      );
+      final triggeringController = ProductsController(
+        repository: triggeringRepository,
+      );
+      addTearDown(triggeringController.dispose);
+      await triggeringController.loadProducts();
+      expect(
+        triggeringController.summaryForProduct(product).shrinkflationDetected,
+        isTrue,
+      );
+
+      final resolvedRepository = _FakeProductsRepository(
+        reports: [
+          _report(
+            id: 1,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 1),
+            sizePerItem: 1000,
+          ),
+          _report(
+            id: 2,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 2),
+            sizePerItem: 900,
+          ),
+          _report(
+            id: 3,
+            storeId: 1,
+            price: 120,
+            date: DateTime(2026, 3),
+            sizePerItem: 1000,
+          ),
+        ],
+      );
+      final resolvedController = ProductsController(
+        repository: resolvedRepository,
+      );
+      addTearDown(resolvedController.dispose);
+      await resolvedController.loadProducts();
+      expect(
+        resolvedController.summaryForProduct(product).shrinkflationDetected,
+        isFalse,
+      );
+    },
+  );
 }
 
 class _FakeProductsRepository extends ProductsRepository {
-  _FakeProductsRepository()
+  _FakeProductsRepository({this._reports})
     : super(priceReportRepository: _FakePriceReportRepository());
+
+  final List<PriceReport>? _reports;
 
   @override
   Future<List<Product>> fetchProducts() async => [_product()];
@@ -75,12 +154,14 @@ class _FakeProductsRepository extends ProductsRepository {
 
   @override
   Future<List<PriceReport>> fetchPriceRecords({int? productId}) async {
-    final all = [
-      _report(id: 1, storeId: 1, price: 40, date: DateTime(2026, 1)),
-      _report(id: 2, storeId: 1, price: 60, date: DateTime(2026, 2)),
-      _report(id: 3, storeId: 2, price: 55, date: DateTime(2026, 3)),
-      _report(id: 4, storeId: 3, price: 50, date: DateTime(2026, 4)),
-    ];
+    final all =
+        _reports ??
+        [
+          _report(id: 1, storeId: 1, price: 40, date: DateTime(2026, 1)),
+          _report(id: 2, storeId: 1, price: 60, date: DateTime(2026, 2)),
+          _report(id: 3, storeId: 2, price: 55, date: DateTime(2026, 3)),
+          _report(id: 4, storeId: 3, price: 50, date: DateTime(2026, 4)),
+        ];
     return productId == null
         ? all
         : all.where((report) => report.productId == productId).toList();
@@ -109,13 +190,14 @@ PriceReport _report({
   required int storeId,
   required double price,
   required DateTime date,
+  double sizePerItem = 100,
 }) => PriceReport(
   id: id,
   productId: 7,
   storeId: storeId,
   price: price,
   itemCount: 1,
-  sizePerItem: 100,
+  sizePerItem: sizePerItem,
   measurement: 'g',
   recordedAt: date,
 );

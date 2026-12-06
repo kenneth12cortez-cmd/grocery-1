@@ -30,15 +30,15 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   Future<void> _logPrice() async {
-    final result = await Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const AddPriceReportPage()),
     );
-    if (result == true && mounted) controller.loadProducts();
+    if (mounted) await controller.loadProducts();
   }
 
   Future<void> _openDetails(Product product) async {
-    final result = await Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => ProductDetailsPage(
@@ -47,52 +47,73 @@ class _ProductsPageState extends State<ProductsPage> {
         ),
       ),
     );
-    if (result == true && mounted) controller.loadProducts();
+    if (mounted) await controller.loadProducts();
   }
 
   Widget _buildContent() {
-    if (controller.isLoading && controller.products.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (controller.error != null && controller.products.isEmpty) {
-      return _ErrorState(
-        message: 'Could not load products.\n${controller.error}',
-        onRetry: controller.loadProducts,
-      );
-    }
-    if (controller.products.isEmpty) {
-      return const _EmptyState(
-        icon: Icons.shopping_basket_outlined,
-        message: 'No products logged yet.',
-        detail: 'Log a price to start comparing value across stores.',
-      );
-    }
-    if (controller.filteredProducts.isEmpty) {
-      return const _EmptyState(
-        icon: Icons.search_off,
-        message: 'No matching products found.',
-      );
-    }
-
     return RefreshIndicator(
       onRefresh: controller.loadProducts,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        itemCount: controller.filteredProducts.length,
-        itemBuilder: (context, index) {
-          final product = controller.filteredProducts[index];
-          return _ProductSummaryCard(
-            productName: product.name,
-            brand: product.brand,
-            category: controller.categoryNameForProduct(product),
-            bestPrice: controller.bestPriceForProduct(product),
-            storeCount: controller.storeCoverageForProduct(product),
-            onTap: () => _openDetails(product),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (controller.isLoading && controller.products.isEmpty) {
+            return _refreshableState(
+              const Center(child: CircularProgressIndicator()),
+              constraints.maxHeight,
+            );
+          }
+          if (controller.error != null && controller.products.isEmpty) {
+            return _refreshableState(
+              _ErrorState(
+                message: 'Could not load products.\n${controller.error}',
+                onRetry: controller.loadProducts,
+              ),
+              constraints.maxHeight,
+            );
+          }
+          if (controller.products.isEmpty) {
+            return _refreshableState(
+              const _EmptyState(
+                icon: Icons.shopping_basket_outlined,
+                message: 'No products logged yet.',
+                detail: 'Log a price to start comparing value across stores.',
+              ),
+              constraints.maxHeight,
+            );
+          }
+          if (controller.filteredProducts.isEmpty) {
+            return _refreshableState(
+              const _EmptyState(
+                icon: Icons.search_off,
+                message: 'No matching products found.',
+              ),
+              constraints.maxHeight,
+            );
+          }
+
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            itemCount: controller.filteredProducts.length,
+            itemBuilder: (context, index) {
+              final product = controller.filteredProducts[index];
+              return _ProductSummaryCard(
+                productName: product.name,
+                brand: product.brand,
+                category: controller.categoryNameForProduct(product),
+                summary: controller.summaryForProduct(product),
+                onTap: () => _openDetails(product),
+              );
+            },
           );
         },
       ),
     );
   }
+
+  Widget _refreshableState(Widget child, double height) => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    children: [SizedBox(height: height, child: child)],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -156,21 +177,20 @@ class _ProductSummaryCard extends StatelessWidget {
   final String productName;
   final String? brand;
   final String category;
-  final ProductPriceValue? bestPrice;
-  final int storeCount;
+  final ProductSummary summary;
   final VoidCallback onTap;
 
   const _ProductSummaryCard({
     required this.productName,
     required this.brand,
     required this.category,
-    required this.bestPrice,
-    required this.storeCount,
+    required this.summary,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bestPrice = summary.bestPrice;
     final metadata = [
       if (brand != null && brand!.trim().isNotEmpty) brand!.trim(),
       if (category != 'Uncategorized') category,
@@ -250,7 +270,7 @@ class _ProductSummaryCard extends StatelessWidget {
                             unitPrice == null
                                 ? 'Unit price unavailable'
                                 : '${Formatters.currency(unitPrice)} / '
-                                      '${bestPrice!.calculation.displayUnitLabel}',
+                                      '${bestPrice.calculation.displayUnitLabel}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -261,22 +281,61 @@ class _ProductSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      bestPrice!.storeName,
+                      bestPrice.storeName,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${Formatters.currency(bestPrice!.report.price)} • '
-                  '${bestPrice!.packBreakdown}',
+                  '${Formatters.currency(bestPrice.report.price)} • '
+                  '${bestPrice.packBreakdown}',
                   style: const TextStyle(color: Colors.black87),
                 ),
               ],
               const SizedBox(height: 10),
-              Text(
-                'Tracked at $storeCount ${storeCount == 1 ? 'store' : 'stores'}',
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Tracked at ${summary.storeCount} '
+                    '${summary.storeCount == 1 ? 'store' : 'stores'}',
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                  if (summary.storeCount >= 2 &&
+                      summary.savingsVsHighestPercent != null)
+                    Text(
+                      'Save up to '
+                      '${summary.savingsVsHighestPercent!.toStringAsFixed(0)}% '
+                      'vs. highest',
+                      style: const TextStyle(
+                        color: Color(0xFF258642),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  if (summary.shrinkflationDetected)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3DC),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Shrinkflation detected',
+                        style: TextStyle(
+                          color: Color(0xFF9A5A00),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

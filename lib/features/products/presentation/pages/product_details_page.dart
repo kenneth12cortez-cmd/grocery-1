@@ -99,6 +99,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 ),
               ],
             ),
+          _comparisonSummary(),
           _sectionTitle('Store-by-store value ranking'),
           if (controller.comparisons.isEmpty)
             const Text('No store prices to compare.')
@@ -107,6 +108,55 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           const SizedBox(height: 12),
           _sectionTitle('Price & shrinkflation history'),
           ...controller.history.map(_historyCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _comparisonSummary() {
+    final metrics = controller.metrics;
+    final lowest = metrics.lowestCurrent;
+    final unitLabel = metrics.unitLabel;
+    final lowestPrice = lowest?.calculation.displayUnitPrice;
+    final average = metrics.averageUnitPrice;
+    final spread = metrics.maxSpreadPercent;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _MetricTile(
+              label: 'Lowest Current',
+              value: lowestPrice == null || unitLabel == null
+                  ? '—'
+                  : '${Formatters.currency(lowestPrice)} / $unitLabel',
+              detail: lowest?.storeName ?? '',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _MetricTile(
+              label: 'Store Average',
+              value: average == null || unitLabel == null
+                  ? '—'
+                  : '${Formatters.currency(average)} / $unitLabel',
+              detail: metrics.storeCount == 1 ? '1 store' : '',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _MetricTile(
+              label: 'Max Spread',
+              value: metrics.storeCount == 1
+                  ? 'Single store'
+                  : spread == null
+                  ? '—'
+                  : '${spread.toStringAsFixed(1)}%',
+              detail: metrics.storeCount == 1 ? '' : 'vs. lowest',
+            ),
+          ),
         ],
       ),
     );
@@ -362,6 +412,53 @@ class _ValueBadge extends StatelessWidget {
         fontSize: 10,
         fontWeight: FontWeight.bold,
       ),
+    ),
+  );
+}
+
+class _MetricTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String detail;
+
+  const _MetricTile({
+    required this.label,
+    required this.value,
+    required this.detail,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 78),
+    padding: const EdgeInsets.all(9),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF6F8F6),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.grey, fontSize: 10),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+        ),
+        if (detail.isNotEmpty)
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.grey, fontSize: 10),
+          ),
+      ],
     ),
   );
 }

@@ -49,6 +49,38 @@ class ProductHistoryEntry extends ProductPriceValue {
   });
 }
 
+class ProductSummary {
+  final ProductPriceValue? bestPrice;
+  final int storeCount;
+  final double? savingsVsHighestPercent;
+  final String? unitLabel;
+  final bool shrinkflationDetected;
+
+  const ProductSummary({
+    required this.bestPrice,
+    required this.storeCount,
+    required this.savingsVsHighestPercent,
+    required this.unitLabel,
+    required this.shrinkflationDetected,
+  });
+}
+
+class ProductComparisonMetrics {
+  final ProductStoreComparison? lowestCurrent;
+  final double? averageUnitPrice;
+  final double? maxSpreadPercent;
+  final int storeCount;
+  final String? unitLabel;
+
+  const ProductComparisonMetrics({
+    required this.lowestCurrent,
+    required this.averageUnitPrice,
+    required this.maxSpreadPercent,
+    required this.storeCount,
+    required this.unitLabel,
+  });
+}
+
 class ProductsController extends ChangeNotifier {
   final ProductsRepository _repository;
   bool _disposed = false;
@@ -117,63 +149,46 @@ class ProductsController extends ChangeNotifier {
     return 'Uncategorized';
   }
 
-  ProductPriceValue? bestPriceForProduct(Product product) {
-    final latestByStore = <int, PriceReport>{};
-    for (final report in reports.where(
-      (entry) => entry.productId == product.id,
-    )) {
-      final previous = latestByStore[report.storeId];
-      if (previous == null || _isNewer(report, previous)) {
-        latestByStore[report.storeId] = report;
-      }
-    }
-    final entries = latestByStore.values
-        .map(_priceValue)
-        .where(
-          (value) =>
-              value.calculation.displayUnitPrice != null &&
-              value.calculation.displayUnitPrice! > 0,
-        )
+  ProductSummary summaryForProduct(Product product) {
+    final productReports = reports
+        .where((report) => report.productId == product.id)
         .toList(growable: false);
-    if (entries.isEmpty) return null;
-    entries.sort(
-      (a, b) => a.calculation.displayUnitPrice!.compareTo(
-        b.calculation.displayUnitPrice!,
+    final currentValues = _currentPriceValues(productReports, stores);
+    final comparableValues = _comparableValues(currentValues);
+    final lowest = comparableValues.isEmpty ? null : comparableValues.first;
+    final highest = comparableValues.isEmpty ? null : comparableValues.last;
+    final savingsVsHighestPercent =
+        comparableValues.length > 1 &&
+            lowest != null &&
+            highest != null &&
+            highest.calculation.displayUnitPrice! > 0
+        ? ((highest.calculation.displayUnitPrice! -
+                      lowest.calculation.displayUnitPrice!) /
+                  highest.calculation.displayUnitPrice!) *
+              100
+        : null;
+
+    return ProductSummary(
+      bestPrice: lowest,
+      storeCount: _latestReportsByStore(productReports).length,
+      savingsVsHighestPercent: savingsVsHighestPercent,
+      unitLabel: lowest?.calculation.displayUnitLabel,
+      shrinkflationDetected: _hasShrinkflationOnLatestStoreRecords(
+        productReports,
       ),
     );
-    return entries.first;
   }
 
-  int storeCoverageForProduct(Product product) => reports
-      .where((report) => report.productId == product.id)
-      .map((report) => report.storeId)
-      .toSet()
-      .length;
+  ProductPriceValue? bestPriceForProduct(Product product) =>
+      summaryForProduct(product).bestPrice;
+
+  int storeCoverageForProduct(Product product) =>
+      summaryForProduct(product).storeCount;
 
   ProductPriceValue priceValueFor(PriceReport report) => _priceValue(report);
 
-  ProductPriceValue _priceValue(PriceReport report) {
-    final calculation = const UnitConverter().calculate(
-      price: report.price,
-      itemCount: report.itemCount,
-      sizePerItem: report.sizePerItem,
-      unit: report.measurement,
-    );
-    final store = _storeForId(report.storeId);
-    return ProductPriceValue(
-      report: report,
-      calculation: calculation,
-      storeName: store?.name ?? report.store?.name ?? 'Store ${report.storeId}',
-      packBreakdown: _packBreakdown(report, calculation),
-    );
-  }
-
-  Store? _storeForId(int id) {
-    for (final store in stores) {
-      if (store.id == id) return store;
-    }
-    return null;
-  }
+  ProductPriceValue _priceValue(PriceReport report) =>
+      _buildPriceValue(report, stores);
 }
 
 class ProductDetailsController extends ChangeNotifier {
@@ -192,6 +207,13 @@ class ProductDetailsController extends ChangeNotifier {
   List<PriceReport> reports = [];
   List<ProductStoreComparison> comparisons = [];
   List<ProductHistoryEntry> history = [];
+  ProductComparisonMetrics metrics = const ProductComparisonMetrics(
+    lowestCurrent: null,
+    averageUnitPrice: null,
+    maxSpreadPercent: null,
+    storeCount: 0,
+    unitLabel: null,
+  );
   bool isLoading = false;
   String? error;
 
@@ -224,30 +246,7 @@ class ProductDetailsController extends ChangeNotifier {
   }
 
   void _buildComparisons() {
-    final latestByStore = <int, PriceReport>{};
-    for (final report in reports) {
-      final previous = latestByStore[report.storeId];
-      if (previous == null || _isNewer(report, previous)) {
-        latestByStore[report.storeId] = report;
-      }
-    }
-
-    final values = latestByStore.values.map(_priceValue).toList();
-    values.sort((a, b) {
-      final aPrice = a.calculation.displayUnitPrice;
-      final bPrice = b.calculation.displayUnitPrice;
-      if (aPrice == null || aPrice <= 0) {
-        if (bPrice == null || bPrice <= 0) {
-          return a.report.storeId.compareTo(b.report.storeId);
-        }
-        return 1;
-      }
-      if (bPrice == null || bPrice <= 0) return -1;
-      final result = aPrice.compareTo(bPrice);
-      return result == 0
-          ? a.report.storeId.compareTo(b.report.storeId)
-          : result;
-    });
+    final values = _currentPriceValues(reports, stores);
 
     final bestPrice = values.isEmpty
         ? null
@@ -270,6 +269,39 @@ class ProductDetailsController extends ChangeNotifier {
               : null,
         ),
     ];
+    _buildMetrics(values);
+  }
+
+  void _buildMetrics(List<ProductPriceValue> values) {
+    final comparableValues = _comparableValues(values);
+    final lowest = comparableValues.isEmpty ? null : comparableValues.first;
+    final highest = comparableValues.isEmpty ? null : comparableValues.last;
+    final averageUnitPrice = comparableValues.isEmpty
+        ? null
+        : comparableValues
+                  .map((value) => value.calculation.displayUnitPrice!)
+                  .reduce((sum, price) => sum + price) /
+              comparableValues.length;
+    metrics = ProductComparisonMetrics(
+      lowestCurrent: lowest == null
+          ? null
+          : comparisons.firstWhere(
+              (comparison) => identical(comparison.report, lowest.report),
+            ),
+      averageUnitPrice: averageUnitPrice,
+      maxSpreadPercent:
+          comparableValues.length > 1 &&
+              lowest != null &&
+              highest != null &&
+              lowest.calculation.displayUnitPrice! > 0
+          ? ((highest.calculation.displayUnitPrice! -
+                        lowest.calculation.displayUnitPrice!) /
+                    lowest.calculation.displayUnitPrice!) *
+                100
+          : null,
+      storeCount: _latestReportsByStore(reports).length,
+      unitLabel: lowest?.calculation.displayUnitLabel,
+    );
   }
 
   void _buildHistory() {
@@ -294,7 +326,7 @@ class ProductDetailsController extends ChangeNotifier {
     final newestFirst = [...reports]..sort((a, b) => _compareDate(b, a));
     history = newestFirst
         .map((report) {
-          final value = _priceValue(report);
+          final value = _buildPriceValue(report, stores);
           final alert = shrinkflationByCurrent[report];
           final previous = previousByCurrent[report];
           return ProductHistoryEntry(
@@ -308,28 +340,6 @@ class ProductDetailsController extends ChangeNotifier {
           );
         })
         .toList(growable: false);
-  }
-
-  ProductPriceValue _priceValue(PriceReport report) {
-    final calculation = const UnitConverter().calculate(
-      price: report.price,
-      itemCount: report.itemCount,
-      sizePerItem: report.sizePerItem,
-      unit: report.measurement,
-    );
-    Store? store;
-    for (final candidate in stores) {
-      if (candidate.id == report.storeId) {
-        store = candidate;
-        break;
-      }
-    }
-    return ProductPriceValue(
-      report: report,
-      calculation: calculation,
-      storeName: store?.name ?? report.store?.name ?? 'Store ${report.storeId}',
-      packBreakdown: _packBreakdown(report, calculation),
-    );
   }
 
   String? _priceChange(PriceReport? previous, PriceReport current) {
@@ -373,6 +383,98 @@ class ProductDetailsController extends ChangeNotifier {
     }
     return null;
   }
+}
+
+List<ProductPriceValue> _currentPriceValues(
+  List<PriceReport> reports,
+  List<Store> stores,
+) {
+  final values = _latestReportsByStore(reports).values
+      .map((report) => _buildPriceValue(report, stores))
+      .toList();
+  values.sort((a, b) {
+    final aPrice = a.calculation.displayUnitPrice;
+    final bPrice = b.calculation.displayUnitPrice;
+    if (aPrice == null || aPrice <= 0) {
+      if (bPrice == null || bPrice <= 0) {
+        return a.report.storeId.compareTo(b.report.storeId);
+      }
+      return 1;
+    }
+    if (bPrice == null || bPrice <= 0) return -1;
+    final result = aPrice.compareTo(bPrice);
+    return result == 0 ? a.report.storeId.compareTo(b.report.storeId) : result;
+  });
+  return values;
+}
+
+List<ProductPriceValue> _comparableValues(List<ProductPriceValue> values) {
+  final validValues = values
+      .where(
+        (value) =>
+            value.calculation.displayUnitPrice != null &&
+            value.calculation.displayUnitPrice! > 0,
+      )
+      .toList(growable: false);
+  if (validValues.isEmpty) return const [];
+  final unitLabel = validValues.first.calculation.displayUnitLabel;
+  return validValues
+      .where((value) => value.calculation.displayUnitLabel == unitLabel)
+      .toList(growable: false);
+}
+
+Map<int, PriceReport> _latestReportsByStore(List<PriceReport> reports) {
+  final latestByStore = <int, PriceReport>{};
+  for (final report in reports) {
+    final previous = latestByStore[report.storeId];
+    if (previous == null || _isNewer(report, previous)) {
+      latestByStore[report.storeId] = report;
+    }
+  }
+  return latestByStore;
+}
+
+bool _hasShrinkflationOnLatestStoreRecords(List<PriceReport> reports) {
+  final reportsByStore = <int, List<PriceReport>>{};
+  for (final report in reports) {
+    reportsByStore.putIfAbsent(report.storeId, () => []).add(report);
+  }
+
+  const helper = ShrinkflationHelper();
+  for (final storeReports in reportsByStore.values) {
+    final latest = _latestReportsByStore(storeReports).values.single;
+    final chronological = [...storeReports]
+      ..sort((a, b) {
+        final dateCompare = _compareDate(a, b);
+        if (dateCompare != 0) return dateCompare;
+        return (a.id ?? 0).compareTo(b.id ?? 0);
+      });
+    final events = helper.detectAllShrinkflationEvents(chronological);
+    if (events.any((event) => identical(event.current, latest))) return true;
+  }
+  return false;
+}
+
+ProductPriceValue _buildPriceValue(PriceReport report, List<Store> stores) {
+  final calculation = const UnitConverter().calculate(
+    price: report.price,
+    itemCount: report.itemCount,
+    sizePerItem: report.sizePerItem,
+    unit: report.measurement,
+  );
+  Store? store;
+  for (final candidate in stores) {
+    if (candidate.id == report.storeId) {
+      store = candidate;
+      break;
+    }
+  }
+  return ProductPriceValue(
+    report: report,
+    calculation: calculation,
+    storeName: store?.name ?? report.store?.name ?? 'Store ${report.storeId}',
+    packBreakdown: _packBreakdown(report, calculation),
+  );
 }
 
 bool _isNewer(PriceReport a, PriceReport b) {
