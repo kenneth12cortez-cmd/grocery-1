@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../calculator/presentation/pages/calculator_page.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
+import '../widgets/add_store_dialog.dart';
 import '../widgets/store_list_item.dart';
 import 'store_products_page.dart';
 
@@ -40,37 +41,10 @@ class _StoresPageState extends State<StoresPage> {
   }
 
   Future<void> addStore() async {
-    final nameController = TextEditingController();
-
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Add Store'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Store Name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (nameController.text.trim().isEmpty) return;
-              Navigator.pop(dialogContext, nameController.text.trim());
-            },
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => const AddStoreDialog(),
     );
-
-    nameController.dispose();
 
     if (name == null || !mounted) return;
 
@@ -162,10 +136,17 @@ class _StoresPageState extends State<StoresPage> {
     final stores = controller.filteredStores;
 
     if (stores.isEmpty) {
-      return const Center(child: Text('No matching stores found.'));
+      final emptyState = const Center(child: Text('No matching stores found.'));
+      if (controller.error == null) return emptyState;
+      return Column(
+        children: [
+          _loadErrorBanner(),
+          Expanded(child: emptyState),
+        ],
+      );
     }
 
-    return ListView.builder(
+    final storeList = ListView.builder(
       itemCount: stores.length,
       itemBuilder: (context, index) {
         final store = stores[index];
@@ -173,9 +154,28 @@ class _StoresPageState extends State<StoresPage> {
         return StoreListItem(
           store: store,
           onTap: () => openStore(store),
-          onDelete: () => deleteStore(store),
+          onDelete: controller.isMutating ? null : () => deleteStore(store),
         );
       },
+    );
+    if (controller.error == null) return storeList;
+    return Column(
+      children: [
+        _loadErrorBanner(),
+        Expanded(child: storeList),
+      ],
+    );
+  }
+
+  Widget _loadErrorBanner() {
+    return MaterialBanner(
+      content: Text('Failed to refresh stores: ${controller.error}'),
+      actions: [
+        TextButton(
+          onPressed: controller.loadStores,
+          child: const Text('Retry'),
+        ),
+      ],
     );
   }
 
@@ -205,7 +205,9 @@ class _StoresPageState extends State<StoresPage> {
             ),
             IconButton(
               tooltip: 'Add Store',
-              onPressed: controller.isLoading ? null : addStore,
+              onPressed: controller.isLoading || controller.isMutating
+                  ? null
+                  : addStore,
               icon: const Icon(Icons.add, color: Color(0xFF38A653)),
             ),
           ],

@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
@@ -36,16 +35,16 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     super.dispose();
   }
 
-  Future<void> openPriceReport(Product product) async {
+  Future<void> openPriceReport({Product? product}) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => AddPriceReportPage(
           storeId: widget.storeId,
           storeName: widget.storeName,
-          productId: product.id,
-          productName: product.name,
-          brand: product.brand,
+          productId: product?.id,
+          productName: product?.name,
+          brand: product?.brand,
         ),
       ),
     );
@@ -53,152 +52,6 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     if (result == true && mounted) {
       controller.loadProducts();
     }
-  }
-
-  Future<void> addProduct() async {
-    if (controller.categories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No product categories available.')),
-      );
-      return;
-    }
-
-    final nameController = TextEditingController();
-    final brandController = TextEditingController();
-    int selectedCategoryId = controller.categories.first.id;
-
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Add Product'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Product Name',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: brandController,
-                      decoration: const InputDecoration(
-                        labelText: 'Brand',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<int>(
-                      value: selectedCategoryId,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: controller.categories.map((category) {
-                        return DropdownMenuItem<int>(
-                          value: category.id,
-                          child: Text(category.name),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() {
-                            selectedCategoryId = value;
-                          });
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (nameController.text.trim().isEmpty) return;
-
-                    Navigator.pop(dialogContext, {
-                      'name': nameController.text.trim(),
-                      'brand': brandController.text.trim(),
-                      'categoryId': selectedCategoryId,
-                    });
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    nameController.dispose();
-    brandController.dispose();
-
-    if (result == null || !mounted) return;
-
-    final success = await controller.addProduct(
-      name: result['name'] as String,
-      brand: result['brand'] as String,
-      categoryId: result['categoryId'] as int,
-    );
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success ? 'Product added successfully.' : controller.error ?? 'Failed to add product.',
-        ),
-      ),
-    );
-  }
-
-  Future<void> deleteProduct(Product product) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Product'),
-        content: Text('Are you sure you want to delete ${product.name}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    final success = await controller.deleteProduct(product.id);
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success ? 'Product deleted successfully.' : controller.error ?? 'Failed to delete product.',
-        ),
-      ),
-    );
   }
 
   Widget _buildProductSection(String title, List<Product> products) {
@@ -222,9 +75,13 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
 
           return StoreProductCard(
             product: product,
+            categoryName: controller.categoryNameForProduct(product),
             reports: reports,
-            onTap: () => openPriceReport(product),
-            onDelete: reports.isEmpty ? () => deleteProduct(product) : null,
+            comparisonReports: controller.comparisonReportsForProduct(
+              product.id,
+            ),
+            storeNameForId: controller.storeNameForId,
+            onTap: () => openPriceReport(product: product),
           );
         }),
       ],
@@ -261,14 +118,25 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     }
 
     if (controller.products.isEmpty) {
-      return const Center(child: Text('No products available.'));
+      return const Center(
+        child: Text('No price entries recorded for this store yet.'),
+      );
     }
 
     if (controller.filteredProducts.isEmpty) {
-      return const Center(child: Text('No matching products found.'));
+      final emptyState = const Center(
+        child: Text('No matching products found.'),
+      );
+      if (controller.error == null) return emptyState;
+      return Column(
+        children: [
+          _loadErrorBanner(),
+          Expanded(child: emptyState),
+        ],
+      );
     }
 
-    return ListView(
+    final productList = ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
@@ -288,6 +156,27 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
         ),
       ],
     );
+    if (controller.error == null) return productList;
+    return Column(
+      children: [
+        _loadErrorBanner(),
+        Expanded(child: productList),
+      ],
+    );
+  }
+
+  Widget _loadErrorBanner() {
+    return MaterialBanner(
+      content: Text(
+        'Failed to refresh products and prices: ${controller.error}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: controller.loadProducts,
+          child: const Text('Retry'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -302,13 +191,10 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
           foregroundColor: Colors.black,
           elevation: 0,
           actions: [
-            IconButton(
-              tooltip: 'Add Product',
-              onPressed: controller.isLoading ? null : addProduct,
-              icon: const Icon(
-                Icons.add,
-                color: Color(0xFF38A653),
-              ),
+            TextButton.icon(
+              onPressed: () => openPriceReport(),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Price Entry'),
             ),
           ],
         ),

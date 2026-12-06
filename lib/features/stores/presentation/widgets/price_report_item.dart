@@ -10,6 +10,7 @@ class PriceReportItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final notes = report.notes?.trim();
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 8),
@@ -38,9 +39,9 @@ class PriceReportItem extends StatelessWidget {
               ),
             ],
           ),
-          if (report.notes != null && report.notes!.trim().isNotEmpty) ...[
+          if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(report.notes!, style: const TextStyle(fontSize: 13)),
+            Text(notes, style: const TextStyle(fontSize: 13)),
           ],
         ],
       ),

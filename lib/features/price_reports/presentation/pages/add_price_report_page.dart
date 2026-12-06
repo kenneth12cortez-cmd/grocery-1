@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/price_report_model.dart';
 import '../../logic/add_price_report_controller.dart';
 import '../widgets/add_price_report_form.dart';
+import '../../../stores/presentation/widgets/add_store_dialog.dart';
 
 class AddPriceReportPage extends StatefulWidget {
   final int? storeId;
@@ -93,6 +94,22 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
     if (success) Navigator.pop(context, true);
   }
 
+  Future<void> _addStore() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => const AddStoreDialog(),
+    );
+    if (name == null || !mounted) return;
+
+    await controller.createStore(name);
+    if (!mounted) return;
+    final message = controller.message;
+    if (message != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -113,6 +130,7 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
           controller: controller,
           onSubmit: _submitReport,
           onPickDate: _pickDate,
+          onAddStore: _addStore,
         ),
       ),
     );

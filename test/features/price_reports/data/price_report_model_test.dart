@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/features/price_reports/data/models/price_report_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/product_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/store_model.dart';
 
 void main() {
   test('maps database columns and numeric values', () {
@@ -32,6 +34,40 @@ void main() {
     expect(report.baseUnit, 'g');
     expect(report.notes, 'Bulk pack');
     expect(report.createdAt, recordedAt.add(const Duration(minutes: 2)));
+  });
+
+  test('maps joined product and store details from price records', () {
+    final createdAt = DateTime.parse('2026-12-06T10:00:00Z');
+    final report = PriceReport.fromMap({
+      'owner_id': 'owner-1',
+      'product_id': 10,
+      'store_id': 3,
+      'price': 200,
+      'item_count': 2,
+      'size_per_item': 0.5,
+      'measurement': 'kg',
+      'recorded_at': createdAt.toIso8601String(),
+      'product': {
+        'product_id': 10,
+        'product_name': 'Rice',
+        'brand': 'Grain Co',
+        'category_id': 4,
+        'owner_id': 'owner-1',
+        'created_at': createdAt.toIso8601String(),
+      },
+      'store': {
+        'id': 3,
+        'name': 'Market',
+        'owner_id': 'owner-1',
+        'created_at': createdAt.toIso8601String(),
+      },
+    });
+
+    expect(report.product, isA<Product>());
+    expect(report.product?.name, 'Rice');
+    expect(report.product?.brand, 'Grain Co');
+    expect(report.store, isA<Store>());
+    expect(report.store?.name, 'Market');
   });
 
   test('serializes inserts without generated columns', () {
@@ -86,7 +122,7 @@ void main() {
     expect(report.id, isNull);
     expect(report.ownerId, '');
     expect(report.productId, 0);
-    expect(report.storeId, isNull);
+    expect(report.storeId, 0);
     expect(report.price, 0.0);
     expect(report.itemCount, 1);
     expect(report.sizePerItem, 1.0);
@@ -119,5 +155,34 @@ void main() {
     expect(report.baseUnit, 'pcs');
     expect(report.totalBaseSize, 2);
     expect(report.unitPrice, 10);
+  });
+
+  test('safely parses numeric strings and ignores invalid database types', () {
+    final report = PriceReport.fromMap({
+      'id': '7',
+      'owner_id': 11,
+      'product_id': '10',
+      'store_id': 'invalid',
+      'price': '19.95',
+      'item_count': 2.5,
+      'size_per_item': false,
+      'measurement': 5,
+      'notes': 6,
+      'recorded_at': 123,
+    });
+
+    expect(report.id, 7);
+    expect(report.ownerId, '');
+    expect(report.productId, 10);
+    expect(report.storeId, 0);
+    expect(report.price, 19.95);
+    expect(report.itemCount, 1);
+    expect(report.sizePerItem, 1);
+    expect(report.measurement, 'g');
+    expect(report.notes, isNull);
+    expect(
+      report.recordedAt,
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
   });
 }

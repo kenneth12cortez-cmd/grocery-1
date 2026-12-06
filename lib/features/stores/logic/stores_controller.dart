@@ -1,18 +1,18 @@
-
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/store_repository.dart';
 import '../data/models/store_model.dart';
 
 class StoresController extends ChangeNotifier {
-  final SupabaseClient _client;
+  final StoreRepository _repository;
   bool _disposed = false;
 
-  StoresController({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+  StoresController({StoreRepository? repository})
+    : _repository = repository ?? StoreRepository();
 
   List<Store> stores = [];
   bool isLoading = false;
+  bool isMutating = false;
   String? error;
   String searchQuery = '';
 
@@ -33,14 +33,7 @@ class StoresController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _client
-          .from('stores')
-          .select('id, name, owner_id, created_at')
-          .order('id');
-
-      stores = response
-          .map<Store>((row) => Store.fromMap(row))
-          .toList(growable: false);
+      stores = await _repository.fetchStores();
     } catch (exception) {
       error = exception.toString();
     } finally {
@@ -60,7 +53,12 @@ class StoresController extends ChangeNotifier {
     if (query.isEmpty) return stores;
 
     return stores
-        .where((store) => store.name.toLowerCase().contains(query))
+        .where(
+          (store) =>
+              store.name.toLowerCase().contains(query) ||
+              (store.branch?.toLowerCase().contains(query) ?? false) ||
+              (store.location?.toLowerCase().contains(query) ?? false),
+        )
         .toList(growable: false);
   }
 
@@ -70,46 +68,43 @@ class StoresController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    if (isMutating) return false;
 
+    isMutating = true;
+    error = null;
+    notifyListeners();
     try {
-      await _client.from('stores').insert({
-        'name': name.trim(),
-      });
-
-      await loadStores();
+      final store = await _repository.createStore(name.trim());
+      stores = [...stores, store]
+        ..sort((first, second) => first.id.compareTo(second.id));
       return true;
     } catch (exception) {
       error = exception.toString();
-      notifyListeners();
       return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
     }
   }
 
   Future<bool> deleteStore(int storeId) async {
+    if (isMutating) return false;
+
+    isMutating = true;
+    error = null;
+    notifyListeners();
     try {
-      final reports = await _client
-          .from('price_records')
-          .select('id')
-          .eq('store_id', storeId)
-          .limit(1);
-
-      if (reports.isNotEmpty) {
-        error = 'This store has price reports and cannot be deleted.';
-        notifyListeners();
-        return false;
-      }
-
-      await _client
-          .from('stores')
-          .delete()
-          .eq('id', storeId);
-
-      await loadStores();
+      await _repository.deleteStore(storeId);
+      stores = stores.where((store) => store.id != storeId).toList();
       return true;
     } catch (exception) {
-      error = exception.toString();
-      notifyListeners();
+      error = exception is StateError
+          ? exception.message
+          : exception.toString();
       return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
     }
   }
 }

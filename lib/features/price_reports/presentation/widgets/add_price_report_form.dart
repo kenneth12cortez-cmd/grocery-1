@@ -7,12 +7,14 @@ class AddPriceReportForm extends StatelessWidget {
   final AddPriceReportController controller;
   final VoidCallback onSubmit;
   final VoidCallback onPickDate;
+  final VoidCallback onAddStore;
 
   const AddPriceReportForm({
     super.key,
     required this.controller,
     required this.onSubmit,
     required this.onPickDate,
+    required this.onAddStore,
   });
 
   @override
@@ -115,23 +117,45 @@ class AddPriceReportForm extends StatelessWidget {
               const Text('No product categories are available.'),
           ],
           const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            key: ValueKey('store-${controller.stores.length}-$currentStoreId'),
-            initialValue: currentStoreId,
-            decoration: const InputDecoration(
-              labelText: 'Store',
-              border: OutlineInputBorder(),
-            ),
-            items: controller.stores
-                .map(
-                  (store) => DropdownMenuItem<int>(
-                    value: store.id,
-                    child: Text(store.name),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  key: ValueKey(
+                    'store-${controller.stores.length}-$currentStoreId',
                   ),
-                )
-                .toList(growable: false),
-            onChanged: controller.setSelectedStoreId,
+                  initialValue: currentStoreId,
+                  decoration: const InputDecoration(
+                    labelText: 'Store',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: controller.stores
+                      .map(
+                        (store) => DropdownMenuItem<int>(
+                          value: store.id,
+                          child: Text(
+                            store.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: controller.setSelectedStoreId,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: controller.isCreatingStore ? null : onAddStore,
+                icon: const Icon(Icons.add),
+                label: const Text('Add'),
+              ),
+            ],
           ),
+          if (controller.isCreatingStore)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(),
+            ),
           if (controller.isLoading) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),

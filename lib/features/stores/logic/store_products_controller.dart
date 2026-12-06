@@ -1,21 +1,25 @@
-
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../price_reports/data/models/price_report_model.dart';
+import '../../price_reports/data/price_report_repository.dart';
 import '../data/models/product_model.dart';
+import '../data/models/store_model.dart';
 
 class StoreProductsController extends ChangeNotifier {
   final int storeId;
-  final SupabaseClient _client;
+  final PriceReportRepository _repository;
   bool _disposed = false;
 
-  StoreProductsController({required this.storeId, SupabaseClient? client})
-    : _client = client ?? Supabase.instance.client;
+  StoreProductsController({
+    required this.storeId,
+    PriceReportRepository? repository,
+  }) : _repository = repository ?? PriceReportRepository();
 
   List<ProductCategory> categories = [];
   List<Product> products = [];
+  List<Store> stores = [];
   List<PriceReport> reports = [];
+  Map<int, List<PriceReport>> comparisonReportsByProductId = {};
   bool isLoading = false;
   String? error;
   String searchQuery = '';
@@ -37,41 +41,27 @@ class StoreProductsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final categoryRows = await _client
-          .from('categories')
-          .select('category_id, category_name')
-          .order('category_id');
-
-      final productRows = await _client
-          .from('products')
-          .select(
-            'product_id, product_name, brand, category_id, store_id, owner_id, created_at',
-          )
-          .eq('store_id', storeId)
-          .order('category_id')
-          .order('product_id');
-
-      final reportRows = await _client
-          .from('price_records')
-          .select(
-            'id, owner_id, product_id, store_id, price, item_count, '
-            'size_per_item, measurement, total_size, unit_price, notes, '
-            'recorded_at, created_at',
-          )
-          .eq('store_id', storeId)
-          .order('created_at', ascending: false);
-
-      categories = categoryRows
-          .map<ProductCategory>((row) => ProductCategory.fromMap(row))
-          .toList(growable: false);
-
-      products = productRows
-          .map<Product>((row) => Product.fromMap(row))
-          .toList(growable: false);
-
-      reports = reportRows
-          .map<PriceReport>((row) => PriceReport.fromMap(row))
-          .toList(growable: false);
+      categories = await _repository.fetchCategories();
+      reports = await _repository.fetchPriceEntries(storeId: storeId);
+      stores = await _repository.fetchStores();
+      final productsById = <int, Product>{};
+      for (final report in reports) {
+        final product = report.product;
+        if (product != null) {
+          productsById.putIfAbsent(product.id, () => product);
+        }
+      }
+      products = productsById.values.toList(growable: false);
+      final productIds = productsById.keys.toList(growable: false);
+      final allReports = productIds.isEmpty
+          ? <PriceReport>[]
+          : await _repository.fetchPriceEntries(productIds: productIds);
+      comparisonReportsByProductId = {};
+      for (final report in allReports) {
+        comparisonReportsByProductId
+            .putIfAbsent(report.productId, () => [])
+            .add(report);
+      }
     } catch (exception) {
       error = exception.toString();
     } finally {
@@ -90,66 +80,24 @@ class StoreProductsController extends ChangeNotifier {
 
     if (query.isEmpty) return products;
 
-    return products.where((product) {
-      return product.name.toLowerCase().contains(query) ||
-          (product.brand?.toLowerCase().contains(query) ?? false);
-    }).toList(growable: false);
+    return products
+        .where((product) {
+          return product.name.toLowerCase().contains(query) ||
+              (product.brand?.toLowerCase().contains(query) ?? false) ||
+              categoryNameForProduct(product).toLowerCase().contains(query);
+        })
+        .toList(growable: false);
   }
 
-  Future<bool> addProduct({
-    required String name,
-    required String brand,
-    required int categoryId,
-  }) async {
-    if (name.trim().isEmpty) {
-      error = 'Product name cannot be empty.';
-      notifyListeners();
-      return false;
+  String categoryNameForProduct(Product product) {
+    for (final category in categories) {
+      if (category.id == product.categoryId) return category.name;
     }
-
-    try {
-      await _client.from('products').insert({
-        'product_name': name.trim(),
-        'brand': brand.trim().isEmpty ? null : brand.trim(),
-        'category_id': categoryId,
-        'store_id': storeId,
-      });
-
-      await loadProducts();
-      return true;
-    } catch (exception) {
-      error = exception.toString();
-      notifyListeners();
-      return false;
-    }
-  }
-
-  Future<bool> deleteProduct(int productId) async {
-    if (reportsForProduct(productId).isNotEmpty) {
-      error = 'This product has price reports and cannot be deleted.';
-      notifyListeners();
-      return false;
-    }
-
-    try {
-      await _client
-          .from('products')
-          .delete()
-          .eq('product_id', productId)
-          .eq('store_id', storeId);
-
-      await loadProducts();
-      return true;
-    } catch (exception) {
-      error = exception.toString();
-      notifyListeners();
-      return false;
-    }
+    return 'Uncategorized';
   }
 
   List<Product> productsForCategory(int? categoryId) {
     return filteredProducts
-
         .where((product) => product.categoryId == categoryId)
         .toList(growable: false);
   }
@@ -158,5 +106,19 @@ class StoreProductsController extends ChangeNotifier {
     return reports
         .where((report) => report.productId == productId)
         .toList(growable: false);
+  }
+
+  List<PriceReport> comparisonReportsForProduct(int productId) {
+    final seenStoreIds = <int>{};
+    return (comparisonReportsByProductId[productId] ?? const <PriceReport>[])
+        .where((report) => seenStoreIds.add(report.storeId))
+        .toList(growable: false);
+  }
+
+  String storeNameForId(int id) {
+    for (final store in stores) {
+      if (store.id == id) return store.name;
+    }
+    return 'Store $id';
   }
 }

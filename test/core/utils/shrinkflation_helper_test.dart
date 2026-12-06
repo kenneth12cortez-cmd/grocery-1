@@ -13,6 +13,7 @@ void main() {
   }) {
     return PriceReport(
       productId: 7,
+      storeId: 3,
       price: price,
       date: date.toIso8601String(),
       recordedAt: date,
