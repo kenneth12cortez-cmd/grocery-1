@@ -45,6 +45,20 @@ void main() {
     expect(liters.totalBaseSize, 1000);
   });
 
+  test('keeps legacy piece measurements safe', () {
+    final result = converter.calculate(
+      price: 20,
+      itemCount: 2,
+      sizePerItem: 1,
+      unit: 'pcs',
+    );
+
+    expect(result.baseUnit, 'pcs');
+    expect(result.totalBaseSize, 2);
+    expect(result.pricePerBaseUnit, 10);
+    expect(result.displayUnitLabel, '1 pc');
+  });
+
   test('calculates multi-pack totals', () {
     final result = converter.calculate(
       price: 120,

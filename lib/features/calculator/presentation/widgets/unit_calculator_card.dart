@@ -80,7 +80,6 @@ class UnitCalculatorCard extends StatelessWidget {
     required String displayLabel,
   }) {
     final visibleResult = isCalculated && displayPrice != null;
-    final primaryLabel = measurement == 'pcs' ? 'pc' : displayLabel;
 
     return [
       DecoratedBox(
@@ -97,10 +96,8 @@ class UnitCalculatorCard extends StatelessWidget {
               children: [
                 Text(
                   visibleResult
-                      ? '₱${displayPrice.toStringAsFixed(2)} / $primaryLabel'
-                      : '— / ${measurement == 'pcs'
-                            ? 'pc'
-                            : measurement == 'g' || measurement == 'kg'
+                      ? '₱${displayPrice.toStringAsFixed(2)} / $displayLabel'
+                      : '— / ${measurement == 'g' || measurement == 'kg'
                             ? '100g'
                             : measurement == 'ml' || measurement == 'L'
                             ? '100ml'
@@ -187,7 +184,6 @@ class UnitCalculatorCard extends StatelessWidget {
           DropdownMenuItem(value: 'kg', child: Text('kg')),
           DropdownMenuItem(value: 'ml', child: Text('ml')),
           DropdownMenuItem(value: 'L', child: Text('L')),
-          DropdownMenuItem(value: 'pcs', child: Text('pcs')),
         ],
         onChanged: (value) {
           if (value != null) onMeasurementChanged(value);
@@ -281,7 +277,6 @@ class UnitCalculatorCard extends StatelessWidget {
           DropdownMenuItem(value: 'kg', child: Text('kg')),
           DropdownMenuItem(value: 'ml', child: Text('ml')),
           DropdownMenuItem(value: 'L', child: Text('L')),
-          DropdownMenuItem(value: 'pcs', child: Text('pcs')),
         ],
         onChanged: (value) {
           if (value != null) onMeasurementChanged(value);

@@ -7,6 +7,18 @@ import '../data/price_report_repository.dart';
 import '../../stores/data/models/product_model.dart';
 import '../../stores/data/models/store_model.dart';
 
+String _toSelectableMeasurement(String value) {
+  switch (value) {
+    case 'g':
+    case 'kg':
+    case 'ml':
+    case 'L':
+      return value;
+    default:
+      return 'g';
+  }
+}
+
 class AddPriceReportController extends ChangeNotifier {
   final PriceReportRepository _repository;
   final UnitConverter _unitConverter;
@@ -34,7 +46,9 @@ class AddPriceReportController extends ChangeNotifier {
        itemCountText = itemCount ?? existingEntry?.itemCount.toString() ?? '1',
        sizePerItemText =
            sizePerItem ?? existingEntry?.sizePerItem.toString() ?? '1',
-       measurement = measurement ?? existingEntry?.measurement ?? 'pcs',
+       measurement = _toSelectableMeasurement(
+         measurement ?? existingEntry?.measurement ?? 'g',
+       ),
        productName = productName ?? existingEntry?.name ?? '',
        brand = brand ?? existingEntry?.brand ?? '',
        notesText = notes ?? existingEntry?.notes ?? '',
@@ -142,7 +156,7 @@ class AddPriceReportController extends ChangeNotifier {
   }
 
   void setMeasurement(String value) {
-    measurement = value;
+    measurement = _toSelectableMeasurement(value);
     notifyListeners();
   }
 
@@ -181,8 +195,9 @@ class AddPriceReportController extends ChangeNotifier {
     required String notes,
     String itemCountText = '1',
     String sizePerItemText = '1',
-    String measurement = 'pcs',
+    String measurement = 'g',
   }) async {
+    final selectedMeasurement = _toSelectableMeasurement(measurement);
     final validationError = Validators.price(priceText);
     final itemCount = int.tryParse(itemCountText.trim());
     final sizePerItem = double.tryParse(sizePerItemText.trim());
@@ -223,7 +238,7 @@ class AddPriceReportController extends ChangeNotifier {
       price: price,
       itemCount: itemCount,
       sizePerItem: sizePerItem,
-      unit: measurement,
+      unit: selectedMeasurement,
     );
     if (calculation.totalBaseSize <= 0) {
       message = 'Select a supported measurement unit.';
@@ -234,7 +249,7 @@ class AddPriceReportController extends ChangeNotifier {
     this.priceText = priceText;
     this.itemCountText = itemCountText;
     this.sizePerItemText = sizePerItemText;
-    this.measurement = measurement;
+    this.measurement = selectedMeasurement;
     notesText = notes;
     isSubmitting = true;
     message = null;
@@ -260,7 +275,7 @@ class AddPriceReportController extends ChangeNotifier {
         price: price,
         itemCount: itemCount,
         sizePerItem: sizePerItem,
-        measurement: measurement,
+        measurement: selectedMeasurement,
         recordedAt: recordedAt,
         notes: notes.trim().isEmpty ? null : notes.trim(),
         name: productName,

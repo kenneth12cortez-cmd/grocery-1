@@ -17,11 +17,12 @@ class CalculatorController extends ChangeNotifier {
     String price = '',
     String itemCount = '1',
     String sizePerItem = '',
-    this.measurement = 'g',
+    String measurement = 'g',
     this._unitConverter = const UnitConverter(),
   }) : priceText = price,
        itemCountText = itemCount,
-       sizePerItemText = sizePerItem;
+       sizePerItemText = sizePerItem,
+       measurement = _selectableMeasurement(measurement);
 
   String priceText;
   String itemCountText;
@@ -122,9 +123,6 @@ class CalculatorController extends ChangeNotifier {
     }
 
     calculatedResult = result;
-    final normalizedLabel = measurement == 'pcs'
-        ? 'pc'
-        : result.displayUnitLabel;
     history.insert(
       0,
       CalculationHistoryItem(
@@ -136,7 +134,7 @@ class CalculatorController extends ChangeNotifier {
         totalBaseSize: result.totalBaseSize,
         baseUnitPrice: result.pricePerBaseUnit,
         normalizedUnitPrice: result.displayUnitPrice!,
-        normalizedUnitLabel: normalizedLabel,
+        normalizedUnitLabel: result.displayUnitLabel,
         timestamp: DateTime.now(),
       ),
     );
@@ -167,7 +165,7 @@ class CalculatorController extends ChangeNotifier {
     priceText = _formatInput(item.price);
     itemCountText = item.packCount.toString();
     sizePerItemText = _formatInput(item.sizePerPack);
-    measurement = item.unit;
+    measurement = _selectableMeasurement(item.unit);
     labelText = item.label;
     calculatedResult = null;
     priceError = null;
@@ -239,7 +237,7 @@ class CalculatorController extends ChangeNotifier {
   }
 
   void setMeasurement(String value) {
-    measurement = value;
+    measurement = _selectableMeasurement(value);
     _markStale();
     notifyListeners();
   }
@@ -248,5 +246,17 @@ class CalculatorController extends ChangeNotifier {
     labelText = value;
     _markStale();
     notifyListeners();
+  }
+}
+
+String _selectableMeasurement(String value) {
+  switch (value) {
+    case 'g':
+    case 'kg':
+    case 'ml':
+    case 'L':
+      return value;
+    default:
+      return 'g';
   }
 }

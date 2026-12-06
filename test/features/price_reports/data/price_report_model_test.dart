@@ -16,7 +16,9 @@ void main() {
       'unit_price': 100,
       'total_size': 2,
       'recorded_at': recordedAt.toIso8601String(),
-      'created_at': recordedAt.add(const Duration(minutes: 2)).toIso8601String(),
+      'created_at': recordedAt
+          .add(const Duration(minutes: 2))
+          .toIso8601String(),
       'notes': 'Bulk pack',
     });
 
@@ -88,11 +90,34 @@ void main() {
     expect(report.price, 0.0);
     expect(report.itemCount, 1);
     expect(report.sizePerItem, 1.0);
-    expect(report.measurement, 'pcs');
+    expect(report.measurement, 'g');
     expect(report.unitPrice, 0.0);
     expect(report.totalSize, 0.0);
-    expect(report.recordedAt, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
-    expect(report.createdAt, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+    expect(
+      report.recordedAt,
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+    expect(
+      report.createdAt,
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
     expect(report.notes, isNull);
+  });
+
+  test('keeps legacy piece measurements safe when parsing', () {
+    final report = PriceReport.fromMap({
+      'product_id': 10,
+      'price': 20,
+      'item_count': 2,
+      'size_per_item': 1,
+      'measurement': 'pcs',
+      'unit_price': 10,
+      'total_size': 2,
+    });
+
+    expect(report.measurement, 'pcs');
+    expect(report.baseUnit, 'pcs');
+    expect(report.totalBaseSize, 2);
+    expect(report.unitPrice, 10);
   });
 }

@@ -19,12 +19,21 @@ void main() {
     expect(controller.unitPricePreview.pricePerBaseUnit, closeTo(0.12, 0.0001));
     expect(controller.unitPricePreview.displayUnitPrice, closeTo(12, 0.0001));
 
-    controller.setMeasurement('pcs');
+    controller.setMeasurement('ml');
     controller.setSizePerItemText('4');
 
     expect(controller.unitPricePreview.totalBaseSize, 8);
     expect(controller.unitPricePreview.pricePerBaseUnit, 15);
-    expect(controller.unitPricePreview.displayUnitLabel, '1 pc');
+    expect(controller.unitPricePreview.displayUnitLabel, '100ml');
+  });
+
+  test('uses grams for defaults and unsupported legacy selections', () {
+    final controller = CalculatorController(measurement: 'pcs');
+    addTearDown(controller.dispose);
+
+    expect(controller.measurement, 'g');
+    controller.setMeasurement('pcs');
+    expect(controller.measurement, 'g');
   });
 
   test('requires valid inputs and invalidates a calculation after edits', () {
