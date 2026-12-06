@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../calculator/presentation/pages/calculator_page.dart';
@@ -204,20 +203,15 @@ class _StoresPageState extends State<StoresPage> {
                 );
               },
             ),
+            IconButton(
+              tooltip: 'Add Store',
+              onPressed: controller.isLoading ? null : addStore,
+              icon: const Icon(Icons.add, color: Color(0xFF38A653)),
+            ),
           ],
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
-          actions: [
-            IconButton(
-              tooltip: 'Add Store',
-              onPressed: controller.isLoading ? null : addStore,
-              icon: const Icon(
-                Icons.add,
-                color: Color(0xFF38A653),
-              ),
-            ),
-          ],
         ),
         body: Padding(
           padding: const EdgeInsets.all(20),
