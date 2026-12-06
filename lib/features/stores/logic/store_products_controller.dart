@@ -16,6 +16,7 @@ class StoreProductsController extends ChangeNotifier {
   List<Product> products = [];
   List<PriceReport> reports = [];
   bool isLoading = false;
+  bool isMutating = false;
   String? error;
   String searchQuery = '';
 
@@ -117,7 +118,11 @@ class StoreProductsController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    if (isMutating) return false;
 
+    isMutating = true;
+    error = null;
+    notifyListeners();
     try {
       final ownerId = _client.auth.currentUser?.id;
       if (ownerId == null) {
@@ -135,18 +140,24 @@ class StoreProductsController extends ChangeNotifier {
       return true;
     } catch (exception) {
       error = exception.toString();
-      notifyListeners();
       return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
     }
   }
 
   Future<bool> deleteProduct(int productId) async {
+    if (isMutating) return false;
     if (reportsForProduct(productId).isNotEmpty) {
       error = 'This product has price reports and cannot be deleted.';
       notifyListeners();
       return false;
     }
 
+    isMutating = true;
+    error = null;
+    notifyListeners();
     try {
       await _client
           .from('products')
@@ -158,8 +169,10 @@ class StoreProductsController extends ChangeNotifier {
       return true;
     } catch (exception) {
       error = exception.toString();
-      notifyListeners();
       return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
     }
   }
 

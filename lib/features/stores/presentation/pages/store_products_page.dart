@@ -5,6 +5,18 @@ import '../../data/models/product_model.dart';
 import '../../logic/store_products_controller.dart';
 import '../widgets/store_product_card.dart';
 
+class _NewProductDraft {
+  final String name;
+  final String brand;
+  final int categoryId;
+
+  const _NewProductDraft({
+    required this.name,
+    required this.brand,
+    required this.categoryId,
+  });
+}
+
 class StoreProductsPage extends StatefulWidget {
   final int storeId;
   final String storeName;
@@ -66,7 +78,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     final brandController = TextEditingController();
     int selectedCategoryId = controller.categories.first.id;
 
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showDialog<_NewProductDraft>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -125,11 +137,14 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                   onPressed: () {
                     if (nameController.text.trim().isEmpty) return;
 
-                    Navigator.pop(dialogContext, {
-                      'name': nameController.text.trim(),
-                      'brand': brandController.text.trim(),
-                      'categoryId': selectedCategoryId,
-                    });
+                    Navigator.pop(
+                      dialogContext,
+                      _NewProductDraft(
+                        name: nameController.text.trim(),
+                        brand: brandController.text.trim(),
+                        categoryId: selectedCategoryId,
+                      ),
+                    );
                   },
                   child: const Text('Add'),
                 ),
@@ -146,9 +161,9 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     if (result == null || !mounted) return;
 
     final success = await controller.addProduct(
-      name: result['name'] as String,
-      brand: result['brand'] as String,
-      categoryId: result['categoryId'] as int,
+      name: result.name,
+      brand: result.brand,
+      categoryId: result.categoryId,
     );
 
     if (!mounted) return;
@@ -228,7 +243,9 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
             categoryName: controller.categoryNameForProduct(product),
             reports: reports,
             onTap: () => openPriceReport(product),
-            onDelete: reports.isEmpty ? () => deleteProduct(product) : null,
+            onDelete: reports.isEmpty && !controller.isMutating
+                ? () => deleteProduct(product)
+                : null,
           );
         }),
       ],
@@ -269,10 +286,19 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     }
 
     if (controller.filteredProducts.isEmpty) {
-      return const Center(child: Text('No matching products found.'));
+      final emptyState = const Center(
+        child: Text('No matching products found.'),
+      );
+      if (controller.error == null) return emptyState;
+      return Column(
+        children: [
+          _loadErrorBanner(),
+          Expanded(child: emptyState),
+        ],
+      );
     }
 
-    return ListView(
+    final productList = ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
@@ -292,6 +318,27 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
         ),
       ],
     );
+    if (controller.error == null) return productList;
+    return Column(
+      children: [
+        _loadErrorBanner(),
+        Expanded(child: productList),
+      ],
+    );
+  }
+
+  Widget _loadErrorBanner() {
+    return MaterialBanner(
+      content: Text(
+        'Failed to refresh products and prices: ${controller.error}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: controller.loadProducts,
+          child: const Text('Retry'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -308,7 +355,9 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
           actions: [
             IconButton(
               tooltip: 'Add Product',
-              onPressed: controller.isLoading ? null : addProduct,
+              onPressed: controller.isLoading || controller.isMutating
+                  ? null
+                  : addProduct,
               icon: const Icon(Icons.add, color: Color(0xFF38A653)),
             ),
           ],

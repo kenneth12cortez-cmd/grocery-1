@@ -162,10 +162,17 @@ class _StoresPageState extends State<StoresPage> {
     final stores = controller.filteredStores;
 
     if (stores.isEmpty) {
-      return const Center(child: Text('No matching stores found.'));
+      final emptyState = const Center(child: Text('No matching stores found.'));
+      if (controller.error == null) return emptyState;
+      return Column(
+        children: [
+          _loadErrorBanner(),
+          Expanded(child: emptyState),
+        ],
+      );
     }
 
-    return ListView.builder(
+    final storeList = ListView.builder(
       itemCount: stores.length,
       itemBuilder: (context, index) {
         final store = stores[index];
@@ -173,9 +180,28 @@ class _StoresPageState extends State<StoresPage> {
         return StoreListItem(
           store: store,
           onTap: () => openStore(store),
-          onDelete: () => deleteStore(store),
+          onDelete: controller.isMutating ? null : () => deleteStore(store),
         );
       },
+    );
+    if (controller.error == null) return storeList;
+    return Column(
+      children: [
+        _loadErrorBanner(),
+        Expanded(child: storeList),
+      ],
+    );
+  }
+
+  Widget _loadErrorBanner() {
+    return MaterialBanner(
+      content: Text('Failed to refresh stores: ${controller.error}'),
+      actions: [
+        TextButton(
+          onPressed: controller.loadStores,
+          child: const Text('Retry'),
+        ),
+      ],
     );
   }
 
@@ -205,7 +231,9 @@ class _StoresPageState extends State<StoresPage> {
             ),
             IconButton(
               tooltip: 'Add Store',
-              onPressed: controller.isLoading ? null : addStore,
+              onPressed: controller.isLoading || controller.isMutating
+                  ? null
+                  : addStore,
               icon: const Icon(Icons.add, color: Color(0xFF38A653)),
             ),
           ],

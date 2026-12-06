@@ -70,15 +70,14 @@ class StoreProductCard extends StatelessWidget {
     final previous = reports[1];
     final latestCalculation = _calculationFor(latest);
     final previousCalculation = _calculationFor(previous);
+    final latestUnitPrice = latestCalculation.displayUnitPrice;
+    final previousUnitPrice = previousCalculation.displayUnitPrice;
     if (latestCalculation.baseUnit == previousCalculation.baseUnit &&
-        latestCalculation.displayUnitPrice != null &&
-        previousCalculation.displayUnitPrice != null &&
-        previousCalculation.displayUnitPrice! > 0) {
+        latestUnitPrice != null &&
+        previousUnitPrice != null &&
+        previousUnitPrice > 0) {
       final change =
-          ((latestCalculation.displayUnitPrice! -
-                  previousCalculation.displayUnitPrice!) /
-              previousCalculation.displayUnitPrice!) *
-          100;
+          ((latestUnitPrice - previousUnitPrice) / previousUnitPrice) * 100;
       if (change.abs() < 0.05) return null;
       return 'Unit price ${change > 0 ? 'up' : 'down'} '
           '${change.abs().toStringAsFixed(1)}%';
@@ -96,6 +95,8 @@ class StoreProductCard extends StatelessWidget {
     final latestCalculation = latestReport == null
         ? null
         : _calculationFor(latestReport);
+    final latestUnitPrice = latestCalculation?.displayUnitPrice;
+    final brand = product.brand?.trim();
     final priceChangeLabel = _priceChangeLabel();
     return Card(
       color: Colors.white,
@@ -122,8 +123,7 @@ class StoreProductCard extends StatelessWidget {
               ),
               subtitle: Text(
                 [
-                  if (product.brand?.trim().isNotEmpty ?? false)
-                    product.brand!.trim(),
+                  if (brand != null && brand.isNotEmpty) brand,
                   categoryName,
                 ].join(' · '),
               ),
@@ -170,7 +170,7 @@ class StoreProductCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (latestCalculation.displayUnitPrice != null)
+                  if (latestUnitPrice != null)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -180,7 +180,7 @@ class StoreProductCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${Formatters.currency(latestCalculation.displayUnitPrice!)}'
+                          '${Formatters.currency(latestUnitPrice)}'
                           ' / ${latestCalculation.displayUnitLabel}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),

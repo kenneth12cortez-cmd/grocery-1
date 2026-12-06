@@ -120,4 +120,33 @@ void main() {
     expect(report.totalBaseSize, 2);
     expect(report.unitPrice, 10);
   });
+
+  test('safely parses numeric strings and ignores invalid database types', () {
+    final report = PriceReport.fromMap({
+      'id': '7',
+      'owner_id': 11,
+      'product_id': '10',
+      'store_id': 'invalid',
+      'price': '19.95',
+      'item_count': 2.5,
+      'size_per_item': false,
+      'measurement': 5,
+      'notes': 6,
+      'recorded_at': 123,
+    });
+
+    expect(report.id, 7);
+    expect(report.ownerId, '');
+    expect(report.productId, 10);
+    expect(report.storeId, isNull);
+    expect(report.price, 19.95);
+    expect(report.itemCount, 1);
+    expect(report.sizePerItem, 1);
+    expect(report.measurement, 'g');
+    expect(report.notes, isNull);
+    expect(
+      report.recordedAt,
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+  });
 }

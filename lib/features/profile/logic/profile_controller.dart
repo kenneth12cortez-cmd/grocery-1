@@ -12,6 +12,7 @@ class ProfileController extends ChangeNotifier {
 
   late String bio;
   bool isSaving = false;
+  bool isLoggingOut = false;
   String? message;
 
   @override
@@ -58,7 +59,10 @@ class ProfileController extends ChangeNotifier {
   }
 
   Future<bool> logout() async {
+    if (isLoggingOut) return false;
+    isLoggingOut = true;
     message = null;
+    notifyListeners();
     try {
       await _client.auth.signOut();
       return true;
@@ -66,8 +70,10 @@ class ProfileController extends ChangeNotifier {
       message = error.message;
     } catch (error) {
       message = 'Could not log out: $error';
+    } finally {
+      isLoggingOut = false;
+      notifyListeners();
     }
-    notifyListeners();
     return false;
   }
 

@@ -5,7 +5,7 @@ import '../../data/models/store_model.dart';
 class StoreListItem extends StatelessWidget {
   final Store store;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   const StoreListItem({
     super.key,

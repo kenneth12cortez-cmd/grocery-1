@@ -130,7 +130,10 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 35),
               const Divider(color: Color(0xFFEEEEEE)),
               const SizedBox(height: 20),
-              ProfileLogoutButton(onPressed: logout),
+              ProfileLogoutButton(
+                isLoading: controller.isLoggingOut,
+                onPressed: logout,
+              ),
               const SizedBox(height: 25),
             ],
           ),

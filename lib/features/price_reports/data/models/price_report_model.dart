@@ -1,3 +1,4 @@
+import '../../../../core/utils/database_value_parser.dart';
 import '../../../../core/utils/unit_converter.dart';
 
 class PriceReport {
@@ -102,23 +103,22 @@ class PriceReport {
   factory PriceReport.fromMap(Map<String, dynamic> map) {
     final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     final recordedAt =
-        DateTime.tryParse(map['recorded_at'] as String? ?? '') ?? epoch;
+        DatabaseValueParser.dateTime(map['recorded_at']) ?? epoch;
     return PriceReport(
-      id: (map['id'] as num?)?.toInt(),
-      ownerId: (map['owner_id'] as String?) ?? '',
-      productId: (map['product_id'] as num?)?.toInt() ?? 0,
-      storeId: (map['store_id'] as num?)?.toInt(),
-      price: (map['price'] as num?)?.toDouble() ?? 0.0,
-      itemCount: (map['item_count'] as num?)?.toInt() ?? 1,
-      sizePerItem: (map['size_per_item'] as num?)?.toDouble() ?? 1.0,
-      measurement: (map['measurement'] as String?) ?? 'g',
-      unitPrice: (map['unit_price'] as num?)?.toDouble() ?? 0.0,
-      totalSize: (map['total_size'] as num?)?.toDouble() ?? 0.0,
+      id: DatabaseValueParser.integer(map['id']),
+      ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
+      productId: DatabaseValueParser.integer(map['product_id']) ?? 0,
+      storeId: DatabaseValueParser.integer(map['store_id']),
+      price: DatabaseValueParser.decimal(map['price']) ?? 0.0,
+      itemCount: DatabaseValueParser.integer(map['item_count']) ?? 1,
+      sizePerItem: DatabaseValueParser.decimal(map['size_per_item']) ?? 1.0,
+      measurement: DatabaseValueParser.string(map['measurement']) ?? 'g',
+      unitPrice: DatabaseValueParser.decimal(map['unit_price']) ?? 0.0,
+      totalSize: DatabaseValueParser.decimal(map['total_size']) ?? 0.0,
       recordedAt: recordedAt,
-      createdAt:
-          DateTime.tryParse(map['created_at'] as String? ?? '') ?? epoch,
+      createdAt: DatabaseValueParser.dateTime(map['created_at']) ?? epoch,
       date: recordedAt.toIso8601String(),
-      notes: map['notes'] as String?,
+      notes: DatabaseValueParser.string(map['notes']),
     );
   }
 

@@ -88,4 +88,36 @@ void main() {
       expect(store.createdAt, epoch);
     },
   );
+
+  test('does not throw when database values have unexpected JSON types', () {
+    final product = Product.fromMap({
+      'product_id': 'invalid',
+      'product_name': 12,
+      'brand': 42,
+      'category_id': 2.5,
+      'store_id': '3',
+      'owner_id': 17,
+      'created_at': 123,
+    });
+    final store = Store.fromMap({
+      'id': '8',
+      'name': false,
+      'owner_id': 17,
+      'created_at': 123,
+    });
+
+    expect(product.id, 0);
+    expect(product.name, 'Unnamed Product');
+    expect(product.brand, isNull);
+    expect(product.categoryId, isNull);
+    expect(product.storeId, 3);
+    expect(product.ownerId, '');
+    expect(
+      product.createdAt,
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+    expect(store.id, 8);
+    expect(store.name, 'Unnamed Store');
+    expect(store.ownerId, '');
+  });
 }
