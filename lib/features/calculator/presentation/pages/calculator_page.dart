@@ -48,12 +48,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
               priceText: controller.priceText,
               itemCountText: controller.itemCountText,
               sizePerItemText: controller.sizePerItemText,
+              totalPackMode: controller.totalPackMode,
               measurement: controller.measurement,
               calculation:
                   controller.calculatedResult ?? controller.unitPricePreview,
               onPriceChanged: controller.setPriceText,
               onItemCountChanged: controller.setItemCountText,
               onSizePerItemChanged: controller.setSizePerItemText,
+              onTotalPackModeChanged: controller.setTotalPackMode,
               onMeasurementChanged: controller.setMeasurement,
               calculatorMode: true,
               isCalculated: controller.calculatedResult != null,
@@ -153,6 +155,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       price: controller.priceText,
       itemCount: controller.itemCountText,
       sizePerItem: controller.sizePerItemText,
+      totalPackMode: controller.totalPackMode,
       measurement: controller.measurement,
       label: controller.labelText,
     );
@@ -164,6 +167,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       price: item.price.toString(),
       itemCount: item.packCount.toString(),
       sizePerItem: item.sizePerPack.toString(),
+      totalPackMode: item.totalPackMode,
       measurement: item.unit,
       label: item.label,
     );
@@ -174,6 +178,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     required String price,
     required String itemCount,
     required String sizePerItem,
+    required bool totalPackMode,
     required String measurement,
     required String label,
   }) {
@@ -184,6 +189,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
           price: price,
           itemCount: itemCount,
           sizePerItem: sizePerItem,
+          totalPackMode: totalPackMode,
           measurement: measurement,
           brand: label.trim().isEmpty ? null : label.trim(),
         ),
@@ -261,7 +267,9 @@ class _CalculationHistoryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${item.packCount} × ${_number(item.sizePerPack)}${item.unit} = ${_number(item.totalBaseSize)}$totalLabel  •  ₱${item.price.toStringAsFixed(2)}',
+                      item.totalPackMode
+                          ? '${item.packCount} pcs • ${_number(item.sizePerPack)}${item.unit} total = ${_number(item.totalBaseSize)}$totalLabel  •  ₱${item.price.toStringAsFixed(2)}'
+                          : '${item.packCount} × ${_number(item.sizePerPack)}${item.unit} = ${_number(item.totalBaseSize)}$totalLabel  •  ₱${item.price.toStringAsFixed(2)}',
                       style: const TextStyle(
                         color: Colors.black54,
                         fontSize: 12,

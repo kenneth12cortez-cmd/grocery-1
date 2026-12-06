@@ -31,6 +31,7 @@ class AddPriceReportController extends ChangeNotifier {
     String? price,
     String? itemCount,
     String? sizePerItem,
+    this.totalPackMode = false,
     String? measurement,
     String? productName,
     String? brand,
@@ -64,6 +65,7 @@ class AddPriceReportController extends ChangeNotifier {
   String priceText;
   String itemCountText;
   String sizePerItemText;
+  bool totalPackMode;
   String measurement;
   String productName;
   String brand;
@@ -81,7 +83,7 @@ class AddPriceReportController extends ChangeNotifier {
   UnitCalculationResult get unitPricePreview {
     return _unitConverter.calculate(
       price: double.tryParse(priceText.trim()) ?? 0,
-      itemCount: int.tryParse(itemCountText.trim()) ?? 0,
+      itemCount: totalPackMode ? 1 : int.tryParse(itemCountText.trim()) ?? 0,
       sizePerItem: double.tryParse(sizePerItemText.trim()) ?? 0,
       unit: measurement,
     );
@@ -155,6 +157,11 @@ class AddPriceReportController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setTotalPackMode(bool value) {
+    totalPackMode = value;
+    notifyListeners();
+  }
+
   void setMeasurement(String value) {
     measurement = _toSelectableMeasurement(value);
     notifyListeners();
@@ -196,11 +203,12 @@ class AddPriceReportController extends ChangeNotifier {
     String itemCountText = '1',
     String sizePerItemText = '1',
     String measurement = 'g',
+    bool totalPackMode = false,
   }) async {
     final selectedMeasurement = _toSelectableMeasurement(measurement);
     final validationError = Validators.price(priceText);
     final itemCount = int.tryParse(itemCountText.trim());
-    final sizePerItem = double.tryParse(sizePerItemText.trim());
+    final sizeInput = double.tryParse(sizePerItemText.trim());
     if (validationError != null) {
       message = validationError;
       notifyListeners();
@@ -211,8 +219,10 @@ class AddPriceReportController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    if (sizePerItem == null || !sizePerItem.isFinite || sizePerItem <= 0) {
-      message = 'Size per item must be greater than zero.';
+    if (sizeInput == null || !sizeInput.isFinite || sizeInput <= 0) {
+      message = totalPackMode
+          ? 'Total size must be greater than zero.'
+          : 'Size per item must be greater than zero.';
       notifyListeners();
       return false;
     }
@@ -234,6 +244,7 @@ class AddPriceReportController extends ChangeNotifier {
     }
 
     final price = double.parse(priceText.trim());
+    final sizePerItem = totalPackMode ? sizeInput / itemCount : sizeInput;
     final calculation = _unitConverter.calculate(
       price: price,
       itemCount: itemCount,
@@ -249,6 +260,7 @@ class AddPriceReportController extends ChangeNotifier {
     this.priceText = priceText;
     this.itemCountText = itemCountText;
     this.sizePerItemText = sizePerItemText;
+    this.totalPackMode = totalPackMode;
     this.measurement = selectedMeasurement;
     notesText = notes;
     isSubmitting = true;
@@ -276,6 +288,7 @@ class AddPriceReportController extends ChangeNotifier {
         itemCount: itemCount,
         sizePerItem: sizePerItem,
         measurement: selectedMeasurement,
+        totalSize: totalPackMode ? sizeInput : null,
         recordedAt: recordedAt,
         notes: notes.trim().isEmpty ? null : notes.trim(),
         name: productName,

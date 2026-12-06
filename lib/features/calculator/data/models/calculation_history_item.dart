@@ -3,6 +3,7 @@ class CalculationHistoryItem {
   final double price;
   final int packCount;
   final double sizePerPack;
+  final bool totalPackMode;
   final String unit;
   final double totalBaseSize;
   final double baseUnitPrice;
@@ -15,6 +16,7 @@ class CalculationHistoryItem {
     required this.price,
     required this.packCount,
     required this.sizePerPack,
+    this.totalPackMode = false,
     required this.unit,
     required this.totalBaseSize,
     required this.baseUnitPrice,
@@ -45,6 +47,7 @@ class CalculationHistoryItem {
       price: (json['price'] as num).toDouble(),
       packCount: (json['packCount'] as num).toInt(),
       sizePerPack: (json['sizePerPack'] as num).toDouble(),
+      totalPackMode: json['totalPackMode'] as bool? ?? false,
       unit: json['unit'] as String,
       totalBaseSize: (json['totalBaseSize'] as num).toDouble(),
       baseUnitPrice: (json['baseUnitPrice'] as num).toDouble(),
@@ -59,6 +62,7 @@ class CalculationHistoryItem {
     'price': price,
     'packCount': packCount,
     'sizePerPack': sizePerPack,
+    'totalPackMode': totalPackMode,
     'unit': unit,
     'totalBaseSize': totalBaseSize,
     'baseUnitPrice': baseUnitPrice,

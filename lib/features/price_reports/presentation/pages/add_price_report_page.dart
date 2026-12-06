@@ -13,6 +13,7 @@ class AddPriceReportPage extends StatefulWidget {
   final String? price;
   final String? itemCount;
   final String? sizePerItem;
+  final bool totalPackMode;
   final String? measurement;
   final PriceReport? existingEntry;
 
@@ -26,6 +27,7 @@ class AddPriceReportPage extends StatefulWidget {
     this.price,
     this.itemCount,
     this.sizePerItem,
+    this.totalPackMode = false,
     this.measurement,
     this.existingEntry,
   });
@@ -46,6 +48,7 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
       price: widget.price,
       itemCount: widget.itemCount,
       sizePerItem: widget.sizePerItem,
+      totalPackMode: widget.totalPackMode,
       measurement: widget.measurement,
       productName: widget.productName,
       brand: widget.brand,
@@ -76,6 +79,7 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
       notes: controller.notesText,
       itemCountText: controller.itemCountText,
       sizePerItemText: controller.sizePerItemText,
+      totalPackMode: controller.totalPackMode,
       measurement: controller.measurement,
     );
     if (!mounted) return;

@@ -60,6 +60,27 @@ void main() {
     expect(controller.itemCountError, 'Pack count must be at least 1.');
   });
 
+  test('total pack mode uses entered size once and restores from history', () {
+    final controller = CalculatorController(
+      price: '120',
+      itemCount: '70',
+      sizePerItem: '500',
+      totalPackMode: true,
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.unitPricePreview.totalBaseSize, 500);
+    expect(controller.unitPricePreview.displayUnitPrice, 24);
+    expect(controller.calculate(), isTrue);
+    expect(controller.history.first.totalPackMode, isTrue);
+    expect(controller.history.first.totalBaseSize, 500);
+
+    controller.setTotalPackMode(false);
+    controller.loadCalculation(controller.history.first);
+    expect(controller.totalPackMode, isTrue);
+    expect(controller.sizePerItemText, '500');
+  });
+
   test('clears inputs and restores history values as uncalculated', () async {
     final controller = CalculatorController(
       price: '50',

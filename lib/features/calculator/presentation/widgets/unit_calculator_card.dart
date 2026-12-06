@@ -6,11 +6,13 @@ class UnitCalculatorCard extends StatelessWidget {
   final String priceText;
   final String itemCountText;
   final String sizePerItemText;
+  final bool totalPackMode;
   final String measurement;
   final UnitCalculationResult calculation;
   final ValueChanged<String> onPriceChanged;
   final ValueChanged<String> onItemCountChanged;
   final ValueChanged<String> onSizePerItemChanged;
+  final ValueChanged<bool> onTotalPackModeChanged;
   final ValueChanged<String> onMeasurementChanged;
   final bool calculatorMode;
   final bool isCalculated;
@@ -28,11 +30,13 @@ class UnitCalculatorCard extends StatelessWidget {
     required this.priceText,
     required this.itemCountText,
     required this.sizePerItemText,
+    this.totalPackMode = false,
     required this.measurement,
     required this.calculation,
     required this.onPriceChanged,
     required this.onItemCountChanged,
     required this.onSizePerItemChanged,
+    required this.onTotalPackModeChanged,
     required this.onMeasurementChanged,
     this.calculatorMode = false,
     this.isCalculated = true,
@@ -111,7 +115,7 @@ class UnitCalculatorCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   visibleResult
-                      ? '₱${unitPrice.toStringAsFixed(2)} / ${calculation.baseUnit}  •  ${_equationSummary()}'
+                      ? _calculatorSubtitle(unitPrice)
                       : 'Enter details & tap Calculate',
                   style: const TextStyle(
                     color: Color(0xFFB9CBC4),
@@ -124,6 +128,16 @@ class UnitCalculatorCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
+      SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Per pack')),
+          ButtonSegment(value: true, label: Text('Total pack')),
+        ],
+        selected: {totalPackMode},
+        onSelectionChanged: (selection) =>
+            onTotalPackModeChanged(selection.first),
+      ),
+      const SizedBox(height: 12),
       TextFormField(
         key: ValueKey('calculator-price-$inputRevision'),
         initialValue: priceText,
@@ -163,7 +177,7 @@ class UnitCalculatorCard extends StatelessWidget {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: 'Size per pack',
+                labelText: totalPackMode ? 'Total size' : 'Size per pack',
                 border: const OutlineInputBorder(),
                 errorText: sizeError,
               ),
@@ -235,6 +249,16 @@ class UnitCalculatorCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
+      SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Per pack')),
+          ButtonSegment(value: true, label: Text('Total pack')),
+        ],
+        selected: {totalPackMode},
+        onSelectionChanged: (selection) =>
+            onTotalPackModeChanged(selection.first),
+      ),
+      const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -257,8 +281,8 @@ class UnitCalculatorCard extends StatelessWidget {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Size per pack',
+              decoration: InputDecoration(
+                labelText: totalPackMode ? 'Total size' : 'Size per pack',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -307,6 +331,17 @@ class UnitCalculatorCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              if (totalPackMode &&
+                  (int.tryParse(itemCountText.trim()) ?? 0) > 1) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '₱${_pricePerPiece().toStringAsFixed(2)} / pc',
+                  style: const TextStyle(
+                    color: Color(0xFF388A4A),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -318,8 +353,22 @@ class UnitCalculatorCard extends StatelessWidget {
     final count = int.tryParse(itemCountText.trim()) ?? 0;
     final size = double.tryParse(sizePerItemText.trim()) ?? 0;
     final total = calculation.totalBaseSize;
-    return '₱${double.tryParse(priceText.trim())?.toStringAsFixed(2) ?? '0.00'} ÷ ($count × ${_compactNumber(size)}$measurement = ${_compactNumber(total)}${calculation.baseUnit})';
+    return totalPackMode
+        ? '₱${double.tryParse(priceText.trim())?.toStringAsFixed(2) ?? '0.00'} ÷ ${_compactNumber(size)}$measurement total'
+        : '₱${double.tryParse(priceText.trim())?.toStringAsFixed(2) ?? '0.00'} ÷ ($count × ${_compactNumber(size)}$measurement = ${_compactNumber(total)}${calculation.baseUnit})';
   }
+
+  String _calculatorSubtitle(double unitPrice) {
+    final count = int.tryParse(itemCountText.trim()) ?? 0;
+    if (totalPackMode && count > 1 && calculation.displayUnitPrice != null) {
+      return '₱${calculation.displayUnitPrice!.toStringAsFixed(2)} / ${calculation.displayUnitLabel}  •  ₱${_pricePerPiece().toStringAsFixed(2)} / pc  •  ${_equationSummary()}';
+    }
+    return '₱${unitPrice.toStringAsFixed(2)} / ${calculation.baseUnit}  •  ${_equationSummary()}';
+  }
+
+  double _pricePerPiece() =>
+      (double.tryParse(priceText.trim()) ?? 0) /
+      (int.tryParse(itemCountText.trim()) ?? 1);
 
   String _compactNumber(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';

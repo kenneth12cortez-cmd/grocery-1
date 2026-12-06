@@ -18,6 +18,7 @@ class CalculatorController extends ChangeNotifier {
     String itemCount = '1',
     String sizePerItem = '',
     String measurement = 'g',
+    this.totalPackMode = false,
     this._unitConverter = const UnitConverter(),
   }) : priceText = price,
        itemCountText = itemCount,
@@ -29,6 +30,7 @@ class CalculatorController extends ChangeNotifier {
   String sizePerItemText;
   String labelText = '';
   String measurement;
+  bool totalPackMode;
   UnitCalculationResult? calculatedResult;
   String? priceError;
   String? itemCountError;
@@ -37,12 +39,17 @@ class CalculatorController extends ChangeNotifier {
   int inputRevision = 0;
   final List<CalculationHistoryItem> history = [];
 
-  UnitCalculationResult get unitPricePreview => _unitConverter.calculate(
-    price: double.tryParse(priceText.trim()) ?? 0,
-    itemCount: int.tryParse(itemCountText.trim()) ?? 0,
-    sizePerItem: double.tryParse(sizePerItemText.trim()) ?? 0,
-    unit: measurement,
-  );
+  UnitCalculationResult get unitPricePreview {
+    final sizeInput = double.tryParse(sizePerItemText.trim()) ?? 0;
+    return _unitConverter.calculate(
+      price: double.tryParse(priceText.trim()) ?? 0,
+      itemCount: totalPackMode
+          ? 1
+          : int.tryParse(itemCountText.trim()) ?? 0,
+      sizePerItem: sizeInput,
+      unit: measurement,
+    );
+  }
 
   bool get canSave => calculatedResult != null && _inputsAreValid;
 
@@ -98,7 +105,9 @@ class CalculatorController extends ChangeNotifier {
         ? 'Pack count must be at least 1.'
         : null;
     sizeError = sizePerPack == null || !sizePerPack.isFinite || sizePerPack <= 0
-        ? 'Size per pack must be greater than zero.'
+        ? totalPackMode
+              ? 'Total size must be greater than zero.'
+              : 'Size per pack must be greater than zero.'
         : null;
 
     if (priceError != null || itemCountError != null || sizeError != null) {
@@ -109,7 +118,7 @@ class CalculatorController extends ChangeNotifier {
 
     final result = _unitConverter.calculate(
       price: price!,
-      itemCount: itemCount!,
+      itemCount: totalPackMode ? 1 : itemCount!,
       sizePerItem: sizePerPack!,
       unit: measurement,
     );
@@ -128,8 +137,9 @@ class CalculatorController extends ChangeNotifier {
       CalculationHistoryItem(
         label: labelText.trim(),
         price: price,
-        packCount: itemCount,
+        packCount: itemCount!,
         sizePerPack: sizePerPack,
+        totalPackMode: totalPackMode,
         unit: measurement,
         totalBaseSize: result.totalBaseSize,
         baseUnitPrice: result.pricePerBaseUnit,
@@ -153,6 +163,7 @@ class CalculatorController extends ChangeNotifier {
     sizePerItemText = '';
     labelText = '';
     measurement = 'g';
+    totalPackMode = false;
     calculatedResult = null;
     priceError = null;
     itemCountError = null;
@@ -165,6 +176,7 @@ class CalculatorController extends ChangeNotifier {
     priceText = _formatInput(item.price);
     itemCountText = item.packCount.toString();
     sizePerItemText = _formatInput(item.sizePerPack);
+    totalPackMode = item.totalPackMode;
     measurement = _selectableMeasurement(item.unit);
     labelText = item.label;
     calculatedResult = null;
@@ -238,6 +250,12 @@ class CalculatorController extends ChangeNotifier {
 
   void setMeasurement(String value) {
     measurement = _selectableMeasurement(value);
+    _markStale();
+    notifyListeners();
+  }
+
+  void setTotalPackMode(bool value) {
+    totalPackMode = value;
     _markStale();
     notifyListeners();
   }
