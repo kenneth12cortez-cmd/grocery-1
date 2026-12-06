@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
@@ -95,7 +94,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int>(
-                      value: selectedCategoryId,
+                      initialValue: selectedCategoryId,
                       decoration: const InputDecoration(
                         labelText: 'Category',
                         border: OutlineInputBorder(),
@@ -157,7 +156,9 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success ? 'Product added successfully.' : controller.error ?? 'Failed to add product.',
+          success
+              ? 'Product added successfully.'
+              : controller.error ?? 'Failed to add product.',
         ),
       ),
     );
@@ -195,7 +196,9 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success ? 'Product deleted successfully.' : controller.error ?? 'Failed to delete product.',
+          success
+              ? 'Product deleted successfully.'
+              : controller.error ?? 'Failed to delete product.',
         ),
       ),
     );
@@ -222,6 +225,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
 
           return StoreProductCard(
             product: product,
+            categoryName: controller.categoryNameForProduct(product),
             reports: reports,
             onTap: () => openPriceReport(product),
             onDelete: reports.isEmpty ? () => deleteProduct(product) : null,
@@ -305,10 +309,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
             IconButton(
               tooltip: 'Add Product',
               onPressed: controller.isLoading ? null : addProduct,
-              icon: const Icon(
-                Icons.add,
-                color: Color(0xFF38A653),
-              ),
+              icon: const Icon(Icons.add, color: Color(0xFF38A653)),
             ),
           ],
         ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,6 +58,7 @@ class StoreProductsController extends ChangeNotifier {
             'recorded_at, created_at',
           )
           .eq('store_id', storeId)
+          .order('recorded_at', ascending: false)
           .order('created_at', ascending: false);
 
       categories = categoryRows
@@ -72,6 +72,7 @@ class StoreProductsController extends ChangeNotifier {
       reports = reportRows
           .map<PriceReport>((row) => PriceReport.fromMap(row))
           .toList(growable: false);
+      reports.sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
     } catch (exception) {
       error = exception.toString();
     } finally {
@@ -90,10 +91,20 @@ class StoreProductsController extends ChangeNotifier {
 
     if (query.isEmpty) return products;
 
-    return products.where((product) {
-      return product.name.toLowerCase().contains(query) ||
-          (product.brand?.toLowerCase().contains(query) ?? false);
-    }).toList(growable: false);
+    return products
+        .where((product) {
+          return product.name.toLowerCase().contains(query) ||
+              (product.brand?.toLowerCase().contains(query) ?? false) ||
+              categoryNameForProduct(product).toLowerCase().contains(query);
+        })
+        .toList(growable: false);
+  }
+
+  String categoryNameForProduct(Product product) {
+    for (final category in categories) {
+      if (category.id == product.categoryId) return category.name;
+    }
+    return 'Uncategorized';
   }
 
   Future<bool> addProduct({
@@ -108,11 +119,16 @@ class StoreProductsController extends ChangeNotifier {
     }
 
     try {
+      final ownerId = _client.auth.currentUser?.id;
+      if (ownerId == null) {
+        throw StateError('A signed-in user is required to add a product.');
+      }
       await _client.from('products').insert({
         'product_name': name.trim(),
         'brand': brand.trim().isEmpty ? null : brand.trim(),
         'category_id': categoryId,
         'store_id': storeId,
+        'owner_id': ownerId,
       });
 
       await loadProducts();
@@ -149,7 +165,6 @@ class StoreProductsController extends ChangeNotifier {
 
   List<Product> productsForCategory(int? categoryId) {
     return filteredProducts
-
         .where((product) => product.categoryId == categoryId)
         .toList(growable: false);
   }

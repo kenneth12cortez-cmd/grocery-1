@@ -33,6 +33,8 @@ void main() {
     final store = Store.fromMap({
       'id': 12,
       'name': 'Market',
+      'branch': 'Downtown',
+      'location': 'Main Street',
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
     });
@@ -41,6 +43,8 @@ void main() {
     expect(category.name, 'Produce');
     expect(store.id, 12);
     expect(store.name, 'Market');
+    expect(store.branch, 'Downtown');
+    expect(store.location, 'Main Street');
     expect(store.ownerId, 'owner-1');
     expect(store.createdAt, createdAt);
   });

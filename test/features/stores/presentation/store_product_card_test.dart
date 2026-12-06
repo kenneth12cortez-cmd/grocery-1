@@ -1,0 +1,91 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_application_1/features/price_reports/data/models/price_report_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/product_model.dart';
+import 'package:flutter_application_1/features/stores/presentation/widgets/store_product_card.dart';
+
+void main() {
+  final product = Product(
+    id: 7,
+    name: 'Coffee',
+    brand: 'Fresh',
+    categoryId: 2,
+    storeId: 3,
+    ownerId: 'owner-1',
+    createdAt: DateTime(2026),
+  );
+
+  testWidgets('shows latest shelf, pack, and normalized unit price', (
+    tester,
+  ) async {
+    final latest = PriceReport(
+      id: 2,
+      productId: product.id,
+      storeId: product.storeId,
+      price: 85,
+      itemCount: 2,
+      sizePerItem: 250,
+      measurement: 'g',
+      recordedAt: DateTime.utc(2026, 12, 6),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StoreProductCard(
+            product: product,
+            categoryName: 'Drinks',
+            reports: [latest],
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(find.text('Fresh · Drinks'), findsOneWidget);
+    expect(find.text('₱85.00'), findsOneWidget);
+    expect(find.text('2 × 250g = 500g'), findsOneWidget);
+    expect(find.text('₱17.00 / 100g'), findsOneWidget);
+  });
+
+  testWidgets('shows shrinkflation context for historical price records', (
+    tester,
+  ) async {
+    final previous = PriceReport(
+      id: 1,
+      productId: product.id,
+      storeId: product.storeId,
+      price: 85,
+      itemCount: 2,
+      sizePerItem: 250,
+      measurement: 'g',
+      recordedAt: DateTime.utc(2026, 11, 6),
+    );
+    final latest = PriceReport(
+      id: 2,
+      productId: product.id,
+      storeId: product.storeId,
+      price: 85,
+      itemCount: 2,
+      sizePerItem: 200,
+      measurement: 'g',
+      recordedAt: DateTime.utc(2026, 12, 6),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StoreProductCard(
+            product: product,
+            categoryName: 'Drinks',
+            reports: [latest, previous],
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Possible shrinkflation'), findsOneWidget);
+  });
+}

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,7 +8,7 @@ class StoresController extends ChangeNotifier {
   bool _disposed = false;
 
   StoresController({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   List<Store> stores = [];
   bool isLoading = false;
@@ -33,10 +32,7 @@ class StoresController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _client
-          .from('stores')
-          .select('id, name, owner_id, created_at')
-          .order('id');
+      final response = await _client.from('stores').select().order('id');
 
       stores = response
           .map<Store>((row) => Store.fromMap(row))
@@ -60,7 +56,12 @@ class StoresController extends ChangeNotifier {
     if (query.isEmpty) return stores;
 
     return stores
-        .where((store) => store.name.toLowerCase().contains(query))
+        .where(
+          (store) =>
+              store.name.toLowerCase().contains(query) ||
+              (store.branch?.toLowerCase().contains(query) ?? false) ||
+              (store.location?.toLowerCase().contains(query) ?? false),
+        )
         .toList(growable: false);
   }
 
@@ -72,8 +73,13 @@ class StoresController extends ChangeNotifier {
     }
 
     try {
+      final ownerId = _client.auth.currentUser?.id;
+      if (ownerId == null) {
+        throw StateError('A signed-in user is required to add a store.');
+      }
       await _client.from('stores').insert({
         'name': name.trim(),
+        'owner_id': ownerId,
       });
 
       await loadStores();
@@ -99,10 +105,7 @@ class StoresController extends ChangeNotifier {
         return false;
       }
 
-      await _client
-          .from('stores')
-          .delete()
-          .eq('id', storeId);
+      await _client.from('stores').delete().eq('id', storeId);
 
       await loadStores();
       return true;
