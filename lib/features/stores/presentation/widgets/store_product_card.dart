@@ -44,7 +44,7 @@ class StoreProductCard extends StatelessWidget {
                 product.name,
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle: Text(product.brand),
+              subtitle: Text(product.brand ?? ''),
               trailing: const Icon(
                 Icons.add_circle_outline,
                 color: Color(0xFF58B86B),

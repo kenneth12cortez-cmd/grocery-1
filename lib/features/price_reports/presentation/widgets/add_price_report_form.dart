@@ -1,107 +1,210 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/utils/validators.dart';
+import '../../../calculator/presentation/widgets/unit_calculator_card.dart';
+import '../../logic/add_price_report_controller.dart';
 
 class AddPriceReportForm extends StatelessWidget {
-  final GlobalKey<FormState> formKey;
-  final TextEditingController priceController;
-  final TextEditingController notesController;
-  final String productName;
-  final String brand;
-  final String storeName;
-  final bool isSubmitting;
+  final AddPriceReportController controller;
   final VoidCallback onSubmit;
+  final VoidCallback onPickDate;
 
   const AddPriceReportForm({
     super.key,
-    required this.formKey,
-    required this.priceController,
-    required this.notesController,
-    required this.productName,
-    required this.brand,
-    required this.storeName,
-    required this.isSubmitting,
+    required this.controller,
     required this.onSubmit,
+    required this.onPickDate,
   });
 
   @override
   Widget build(BuildContext context) {
+    final currentProductId =
+        controller.products.any(
+          (product) => product.id == controller.selectedProductId,
+        )
+        ? controller.selectedProductId
+        : null;
+    final currentStoreId =
+        controller.stores.any((store) => store.id == controller.selectedStoreId)
+        ? controller.selectedStoreId
+        : null;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              productName,
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButtonFormField<int?>(
+            key: ValueKey(
+              'product-${controller.products.length}-$currentProductId',
             ),
-            const SizedBox(height: 5),
-            Text(
-              brand,
-              style: const TextStyle(color: Colors.grey, fontSize: 15),
+            initialValue: currentProductId,
+            decoration: const InputDecoration(
+              labelText: 'Product',
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 5),
-            Text(
-              storeName,
-              style: const TextStyle(
-                color: Color(0xFF58B86B),
-                fontWeight: FontWeight.w600,
+            items: [
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('Enter a new product'),
               ),
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'Price (₱)',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: priceController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                hintText: 'Example: 85.50',
-                border: OutlineInputBorder(),
-                prefixText: '₱ ',
-              ),
-              validator: Validators.price,
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Notes (Optional)',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: notesController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Add additional information...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: isSubmitting ? null : onSubmit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF58B86B),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+              ...controller.products.map(
+                (product) => DropdownMenuItem<int?>(
+                  value: product.id,
+                  child: Text(
+                    product.brand == null || product.brand!.isEmpty
+                        ? product.name
+                        : '${product.name} (${product.brand})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: isSubmitting
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text(
-                        'Submit Price Report',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
               ),
+            ],
+            onChanged: controller.setSelectedProductId,
+          ),
+          if (controller.isNewProduct) ...[
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const ValueKey('new-product-name'),
+              initialValue: controller.productName,
+              onChanged: controller.setProductName,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Product name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const ValueKey('new-product-brand'),
+              initialValue: controller.brand,
+              onChanged: controller.setBrand,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Brand (optional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (controller.categories.isNotEmpty)
+              DropdownButtonFormField<int>(
+                key: ValueKey(
+                  'category-${controller.categories.length}-${controller.selectedCategoryId}',
+                ),
+                initialValue:
+                    controller.categories.any(
+                      (category) =>
+                          category.id == controller.selectedCategoryId,
+                    )
+                    ? controller.selectedCategoryId
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Product category',
+                  border: OutlineInputBorder(),
+                ),
+                items: controller.categories
+                    .map(
+                      (category) => DropdownMenuItem<int>(
+                        value: category.id,
+                        child: Text(category.name),
+                      ),
+                    )
+                    .toList(growable: false),
+                onChanged: controller.setSelectedCategoryId,
+              )
+            else
+              const Text('No product categories are available.'),
+          ],
+          const SizedBox(height: 16),
+          DropdownButtonFormField<int>(
+            key: ValueKey('store-${controller.stores.length}-$currentStoreId'),
+            initialValue: currentStoreId,
+            decoration: const InputDecoration(
+              labelText: 'Store',
+              border: OutlineInputBorder(),
+            ),
+            items: controller.stores
+                .map(
+                  (store) => DropdownMenuItem<int>(
+                    value: store.id,
+                    child: Text(store.name),
+                  ),
+                )
+                .toList(growable: false),
+            onChanged: controller.setSelectedStoreId,
+          ),
+          if (controller.isLoading) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+          ],
+          if (controller.optionsError != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              controller.optionsError!,
+              style: const TextStyle(color: Colors.red),
+            ),
+            TextButton(
+              onPressed: controller.loadFormOptions,
+              child: const Text('Try again'),
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+          UnitCalculatorCard(
+            priceText: controller.priceText,
+            itemCountText: controller.itemCountText,
+            sizePerItemText: controller.sizePerItemText,
+            measurement: controller.measurement,
+            calculation: controller.unitPricePreview,
+            onPriceChanged: controller.setPriceText,
+            onItemCountChanged: controller.setItemCountText,
+            onSizePerItemChanged: controller.setSizePerItemText,
+            onMeasurementChanged: controller.setMeasurement,
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Date recorded',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onPickDate,
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(
+              MaterialLocalizations.of(context)
+                  .formatMediumDate(controller.recordedAt),
+            ),
+          ),
+          const SizedBox(height: 20),
+          TextFormField(
+            initialValue: controller.notesText,
+            onChanged: controller.setNotesText,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Notes (optional)',
+              hintText: 'Add additional information...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: controller.isSubmitting ? null : onSubmit,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF58B86B),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+              ),
+              child: controller.isSubmitting
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : Text(
+                      controller.isEditing
+                          ? 'Update Price Entry'
+                          : 'Save Price Entry',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

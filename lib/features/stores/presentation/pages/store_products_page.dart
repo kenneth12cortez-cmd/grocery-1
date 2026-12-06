@@ -54,6 +54,33 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     }
   }
 
+  Widget _buildProductSection(String title, List<Product> products) {
+    if (products.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 8),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF38A653),
+            ),
+          ),
+        ),
+        ...products.map(
+          (product) => StoreProductCard(
+            product: product,
+            reports: controller.reportsForProduct(product.id),
+            onTap: () => openPriceReport(product),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildContent() {
     if (controller.isLoading) {
       return const Center(
@@ -86,33 +113,15 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
         ),
         const SizedBox(height: 15),
         ...controller.categories.map((category) {
-          final products = controller.productsForCategory(category.id);
-          if (products.isEmpty) return const SizedBox.shrink();
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 12, bottom: 8),
-                child: Text(
-                  category.name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF38A653),
-                  ),
-                ),
-              ),
-              ...products.map(
-                (product) => StoreProductCard(
-                  product: product,
-                  reports: controller.reportsForProduct(product.id),
-                  onTap: () => openPriceReport(product),
-                ),
-              ),
-            ],
+          return _buildProductSection(
+            category.name,
+            controller.productsForCategory(category.id),
           );
         }),
+        _buildProductSection(
+          'Uncategorized',
+          controller.productsForCategory(null),
+        ),
       ],
     );
   }

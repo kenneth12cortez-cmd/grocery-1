@@ -33,10 +33,10 @@ class StoresController extends ChangeNotifier {
     try {
       final response = await _client
           .from('stores')
-          .select('id, name')
+          .select('id, name, owner_id, created_at')
           .order('id');
       stores = response
-          .map<Store>((row) => Store.fromJson(row))
+          .map<Store>((row) => Store.fromMap(row))
           .toList(growable: false);
     } catch (exception) {
       error = exception.toString();

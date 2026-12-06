@@ -1,22 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/price_report_model.dart';
 import '../../logic/add_price_report_controller.dart';
 import '../widgets/add_price_report_form.dart';
 
 class AddPriceReportPage extends StatefulWidget {
-  final int storeId;
-  final String storeName;
-  final int productId;
-  final String productName;
-  final String brand;
+  final int? storeId;
+  final String? storeName;
+  final int? productId;
+  final String? productName;
+  final String? brand;
+  final String? price;
+  final String? itemCount;
+  final String? sizePerItem;
+  final String? measurement;
+  final PriceReport? existingEntry;
 
   const AddPriceReportPage({
     super.key,
-    required this.storeId,
-    required this.storeName,
-    required this.productId,
-    required this.productName,
-    required this.brand,
+    this.storeId,
+    this.storeName,
+    this.productId,
+    this.productName,
+    this.brand,
+    this.price,
+    this.itemCount,
+    this.sizePerItem,
+    this.measurement,
+    this.existingEntry,
   });
 
   @override
@@ -25,9 +36,6 @@ class AddPriceReportPage extends StatefulWidget {
 
 class _AddPriceReportPageState extends State<AddPriceReportPage> {
   late final AddPriceReportController controller;
-  final formKey = GlobalKey<FormState>();
-  final priceController = TextEditingController();
-  final notesController = TextEditingController();
 
   @override
   void initState() {
@@ -35,23 +43,40 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
     controller = AddPriceReportController(
       storeId: widget.storeId,
       productId: widget.productId,
+      price: widget.price,
+      itemCount: widget.itemCount,
+      sizePerItem: widget.sizePerItem,
+      measurement: widget.measurement,
+      productName: widget.productName,
+      brand: widget.brand,
+      existingEntry: widget.existingEntry,
     );
+    controller.loadFormOptions();
   }
 
   @override
   void dispose() {
     controller.dispose();
-    priceController.dispose();
-    notesController.dispose();
     super.dispose();
   }
 
-  Future<void> submitReport() async {
-    if (!(formKey.currentState?.validate() ?? false)) return;
+  Future<void> _pickDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: controller.recordedAt,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (selected != null) controller.setRecordedAt(selected);
+  }
 
+  Future<void> _submitReport() async {
     final success = await controller.submitReport(
-      priceText: priceController.text,
-      notes: notesController.text,
+      priceText: controller.priceText,
+      notes: controller.notesText,
+      itemCountText: controller.itemCountText,
+      sizePerItemText: controller.sizePerItemText,
+      measurement: controller.measurement,
     );
     if (!mounted) return;
 
@@ -61,9 +86,7 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
           .showSnackBar(SnackBar(content: Text(message)));
     }
 
-    if (success) {
-      Navigator.pop(context, true);
-    }
+    if (success) Navigator.pop(context, true);
   }
 
   @override
@@ -73,20 +96,19 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
       builder: (context, child) => Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: const Text('Add Price Report'),
+          title: Text(
+            widget.existingEntry == null
+                ? 'Add Price Entry'
+                : 'Edit Price Entry',
+          ),
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
         ),
         body: AddPriceReportForm(
-          formKey: formKey,
-          priceController: priceController,
-          notesController: notesController,
-          productName: widget.productName,
-          brand: widget.brand,
-          storeName: widget.storeName,
-          isSubmitting: controller.isSubmitting,
-          onSubmit: submitReport,
+          controller: controller,
+          onSubmit: _submitReport,
+          onPickDate: _pickDate,
         ),
       ),
     );

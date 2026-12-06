@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../calculator/presentation/pages/calculator_page.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
 import '../widgets/store_list_item.dart';
@@ -32,10 +33,8 @@ class _StoresPageState extends State<StoresPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => StoreProductsPage(
-          storeId: store.id,
-          storeName: store.name,
-        ),
+        builder: (context) =>
+            StoreProductsPage(storeId: store.id, storeName: store.name),
       ),
     );
   }
@@ -87,6 +86,20 @@ class _StoresPageState extends State<StoresPage> {
             'Stores',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
+          actions: [
+            IconButton(
+              tooltip: 'Unit price calculator',
+              icon: const Icon(Icons.calculate_outlined),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CalculatorPage(),
+                  ),
+                );
+              },
+            ),
+          ],
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,

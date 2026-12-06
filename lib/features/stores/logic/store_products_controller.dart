@@ -9,10 +9,8 @@ class StoreProductsController extends ChangeNotifier {
   final SupabaseClient _client;
   bool _disposed = false;
 
-  StoreProductsController({
-    required this.storeId,
-    SupabaseClient? client,
-  }) : _client = client ?? Supabase.instance.client;
+  StoreProductsController({required this.storeId, SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
 
   List<ProductCategory> categories = [];
   List<Product> products = [];
@@ -43,23 +41,29 @@ class StoreProductsController extends ChangeNotifier {
           .order('category_id');
       final productRows = await _client
           .from('products')
-          .select('product_id, product_name, brand, category_id')
+          .select(
+            'product_id, product_name, brand, category_id, store_id, owner_id, created_at',
+          )
           .order('category_id')
           .order('product_id');
       final reportRows = await _client
           .from('price_records')
-          .select('product_id, price, notes, created_at')
+          .select(
+            'id, owner_id, product_id, store_id, price, item_count, '
+            'size_per_item, measurement, total_size, unit_price, notes, '
+            'recorded_at, created_at',
+          )
           .eq('store_id', storeId)
           .order('created_at', ascending: false);
 
       categories = categoryRows
-          .map<ProductCategory>((row) => ProductCategory.fromJson(row))
+          .map<ProductCategory>((row) => ProductCategory.fromMap(row))
           .toList(growable: false);
       products = productRows
-          .map<Product>((row) => Product.fromJson(row))
+          .map<Product>((row) => Product.fromMap(row))
           .toList(growable: false);
       reports = reportRows
-          .map<PriceReport>((row) => PriceReport.fromJson(row))
+          .map<PriceReport>((row) => PriceReport.fromMap(row))
           .toList(growable: false);
     } catch (exception) {
       error = exception.toString();
@@ -69,7 +73,7 @@ class StoreProductsController extends ChangeNotifier {
     }
   }
 
-  List<Product> productsForCategory(int categoryId) {
+  List<Product> productsForCategory(int? categoryId) {
     return products
         .where((product) => product.categoryId == categoryId)
         .toList(growable: false);
