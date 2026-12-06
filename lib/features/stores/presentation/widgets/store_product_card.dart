@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../price_reports/data/models/price_report_model.dart';
@@ -8,12 +9,14 @@ class StoreProductCard extends StatelessWidget {
   final Product product;
   final List<PriceReport> reports;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   const StoreProductCard({
     super.key,
     required this.product,
     required this.reports,
     required this.onTap,
+    this.onDelete,
   });
 
   @override
@@ -45,9 +48,24 @@ class StoreProductCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(product.brand),
-              trailing: const Icon(
-                Icons.add_circle_outline,
-                color: Color(0xFF58B86B),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.add_circle_outline,
+                    color: Color(0xFF58B86B),
+                  ),
+                  IconButton(
+                    tooltip: onDelete == null
+                        ? 'Cannot delete a product with price reports'
+                        : 'Delete product',
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: Colors.red,
+                    ),
+                    onPressed: onDelete,
+                  ),
+                ],
               ),
               onTap: onTap,
             ),

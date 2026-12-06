@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/store_model.dart';
@@ -40,6 +41,99 @@ class _StoresPageState extends State<StoresPage> {
     );
   }
 
+  Future<void> addStore() async {
+    final nameController = TextEditingController();
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add Store'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Store Name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, nameController.text.trim());
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+
+    nameController.dispose();
+
+    if (name == null || !mounted) return;
+
+    final success = await controller.addStore(name);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Store added successfully.'
+              : controller.error ?? 'Failed to add store.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> deleteStore(Store store) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Store'),
+        content: Text(
+          'Are you sure you want to delete ${store.name}?\n\n'
+          'Its products will also be deleted. Stores with price reports cannot be deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final success = await controller.deleteStore(store.id);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Store deleted successfully.'
+              : controller.error ?? 'Failed to delete store.',
+        ),
+      ),
+    );
+  }
+
   Widget _buildStoreList() {
     if (controller.isLoading) {
       return const Center(
@@ -47,7 +141,7 @@ class _StoresPageState extends State<StoresPage> {
       );
     }
 
-    if (controller.error != null) {
+    if (controller.error != null && controller.stores.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -67,11 +161,22 @@ class _StoresPageState extends State<StoresPage> {
       return const Center(child: Text('No stores available yet.'));
     }
 
+    final stores = controller.filteredStores;
+
+    if (stores.isEmpty) {
+      return const Center(child: Text('No matching stores found.'));
+    }
+
     return ListView.builder(
-      itemCount: controller.stores.length,
+      itemCount: stores.length,
       itemBuilder: (context, index) {
-        final store = controller.stores[index];
-        return StoreListItem(store: store, onTap: () => openStore(store));
+        final store = stores[index];
+
+        return StoreListItem(
+          store: store,
+          onTap: () => openStore(store),
+          onDelete: () => deleteStore(store),
+        );
       },
     );
   }
@@ -90,6 +195,16 @@ class _StoresPageState extends State<StoresPage> {
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
+          actions: [
+            IconButton(
+              tooltip: 'Add Store',
+              onPressed: controller.isLoading ? null : addStore,
+              icon: const Icon(
+                Icons.add,
+                color: Color(0xFF38A653),
+              ),
+            ),
+          ],
         ),
         body: Padding(
           padding: const EdgeInsets.all(20),
@@ -106,6 +221,20 @@ class _StoresPageState extends State<StoresPage> {
                 style: TextStyle(color: Colors.grey, fontSize: 14),
               ),
               const SizedBox(height: 20),
+              TextField(
+                onChanged: controller.setSearchQuery,
+                decoration: InputDecoration(
+                  hintText: 'Search stores...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: const Color(0xFFF5F5F5),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Expanded(child: _buildStoreList()),
             ],
           ),
