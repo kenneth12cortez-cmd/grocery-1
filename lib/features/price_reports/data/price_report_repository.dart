@@ -13,9 +13,11 @@ class PriceReportRepository {
   static const _priceEntryColumns =
       'id, owner_id, product_id, store_id, price, item_count, '
       'size_per_item, measurement, total_size, unit_price, notes, '
-      'recorded_at, created_at';
+      'recorded_at, created_at, '
+      'product:products(product_id, product_name, brand, category_id, '
+      'owner_id, created_at), store:stores(id, name, owner_id, created_at)';
   static const _productColumns =
-      'product_id, product_name, brand, category_id, store_id, owner_id, created_at';
+      'product_id, product_name, brand, category_id, owner_id, created_at';
 
   Future<List<Store>> fetchStores() async {
     final ownerId = _currentUserId();
@@ -51,6 +53,7 @@ class PriceReportRepository {
 
   Future<List<PriceReport>> fetchPriceEntries({
     int? productId,
+    List<int>? productIds,
     int? storeId,
   }) async {
     var query = _client
@@ -59,6 +62,8 @@ class PriceReportRepository {
         .eq('owner_id', _currentUserId());
     if (productId != null) {
       query = query.eq('product_id', productId);
+    } else if (productIds != null && productIds.isNotEmpty) {
+      query = query.inFilter('product_id', productIds);
     }
     if (storeId != null) {
       query = query.eq('store_id', storeId);

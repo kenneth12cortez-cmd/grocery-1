@@ -10,7 +10,6 @@ void main() {
       'product_name': 'Apples',
       'brand': null,
       'category_id': null,
-      'store_id': 2,
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
     });
@@ -19,7 +18,6 @@ void main() {
     expect(product.name, 'Apples');
     expect(product.brand, isNull);
     expect(product.categoryId, isNull);
-    expect(product.storeId, 2);
     expect(product.ownerId, 'owner-1');
     expect(product.createdAt, createdAt);
   });
@@ -58,7 +56,6 @@ void main() {
         'product_name': null,
         'brand': null,
         'category_id': null,
-        'store_id': null,
         'owner_id': null,
         'created_at': null,
       });
@@ -77,7 +74,6 @@ void main() {
       expect(product.name, 'Unnamed Product');
       expect(product.brand, isNull);
       expect(product.categoryId, isNull);
-      expect(product.storeId, isNull);
       expect(product.ownerId, '');
       expect(product.createdAt, epoch);
       expect(category.id, 0);
@@ -95,7 +91,6 @@ void main() {
       'product_name': 12,
       'brand': 42,
       'category_id': 2.5,
-      'store_id': '3',
       'owner_id': 17,
       'created_at': 123,
     });
@@ -110,7 +105,6 @@ void main() {
     expect(product.name, 'Unnamed Product');
     expect(product.brand, isNull);
     expect(product.categoryId, isNull);
-    expect(product.storeId, 3);
     expect(product.ownerId, '');
     expect(
       product.createdAt,

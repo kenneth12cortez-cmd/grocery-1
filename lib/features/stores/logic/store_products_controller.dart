@@ -42,16 +42,20 @@ class StoreProductsController extends ChangeNotifier {
 
     try {
       categories = await _repository.fetchCategories();
-      final allProducts = await _repository.fetchProducts();
       reports = await _repository.fetchPriceEntries(storeId: storeId);
-      final allReports = await _repository.fetchPriceEntries();
       stores = await _repository.fetchStores();
-      final reportedProductIds = reports
-          .map((report) => report.productId)
-          .toSet();
-      products = allProducts
-          .where((product) => reportedProductIds.contains(product.id))
-          .toList(growable: false);
+      final productsById = <int, Product>{};
+      for (final report in reports) {
+        final product = report.product;
+        if (product != null) {
+          productsById.putIfAbsent(product.id, () => product);
+        }
+      }
+      products = productsById.values.toList(growable: false);
+      final productIds = productsById.keys.toList(growable: false);
+      final allReports = productIds.isEmpty
+          ? <PriceReport>[]
+          : await _repository.fetchPriceEntries(productIds: productIds);
       comparisonReportsByProductId = {};
       for (final report in allReports) {
         comparisonReportsByProductId

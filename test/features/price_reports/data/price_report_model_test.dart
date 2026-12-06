@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/features/price_reports/data/models/price_report_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/product_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/store_model.dart';
 
 void main() {
   test('maps database columns and numeric values', () {
@@ -32,6 +34,40 @@ void main() {
     expect(report.baseUnit, 'g');
     expect(report.notes, 'Bulk pack');
     expect(report.createdAt, recordedAt.add(const Duration(minutes: 2)));
+  });
+
+  test('maps joined product and store details from price records', () {
+    final createdAt = DateTime.parse('2026-12-06T10:00:00Z');
+    final report = PriceReport.fromMap({
+      'owner_id': 'owner-1',
+      'product_id': 10,
+      'store_id': 3,
+      'price': 200,
+      'item_count': 2,
+      'size_per_item': 0.5,
+      'measurement': 'kg',
+      'recorded_at': createdAt.toIso8601String(),
+      'product': {
+        'product_id': 10,
+        'product_name': 'Rice',
+        'brand': 'Grain Co',
+        'category_id': 4,
+        'owner_id': 'owner-1',
+        'created_at': createdAt.toIso8601String(),
+      },
+      'store': {
+        'id': 3,
+        'name': 'Market',
+        'owner_id': 'owner-1',
+        'created_at': createdAt.toIso8601String(),
+      },
+    });
+
+    expect(report.product, isA<Product>());
+    expect(report.product?.name, 'Rice');
+    expect(report.product?.brand, 'Grain Co');
+    expect(report.store, isA<Store>());
+    expect(report.store?.name, 'Market');
   });
 
   test('serializes inserts without generated columns', () {

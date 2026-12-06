@@ -19,7 +19,6 @@ class Product {
   final String name;
   final String? brand;
   final int? categoryId;
-  final int? storeId;
   final String ownerId;
   final DateTime createdAt;
 
@@ -28,7 +27,6 @@ class Product {
     required this.name,
     required this.brand,
     required this.categoryId,
-    required this.storeId,
     required this.ownerId,
     required this.createdAt,
   });
@@ -43,7 +41,6 @@ class Product {
           DatabaseValueParser.string(map['product_name']) ?? 'Unnamed Product',
       brand: DatabaseValueParser.string(map['brand']),
       categoryId: DatabaseValueParser.integer(map['category_id']),
-      storeId: DatabaseValueParser.integer(map['store_id']),
       ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
       createdAt: createdAt,
     );

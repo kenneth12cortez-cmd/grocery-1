@@ -242,7 +242,11 @@ class StoreProductCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Row(
             children: [
-              Expanded(child: Text(storeNameForId(report.storeId))),
+              Expanded(
+                child: Text(
+                  report.store?.name ?? storeNameForId(report.storeId),
+                ),
+              ),
               Text(Formatters.currency(report.price)),
               if (unitPrice != null) ...[
                 const SizedBox(width: 8),

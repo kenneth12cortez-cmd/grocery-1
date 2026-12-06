@@ -1,5 +1,7 @@
 import '../../../../core/utils/database_value_parser.dart';
 import '../../../../core/utils/unit_converter.dart';
+import '../../../stores/data/models/product_model.dart';
+import '../../../stores/data/models/store_model.dart';
 
 class PriceReport {
   final int? id;
@@ -19,6 +21,8 @@ class PriceReport {
   final String? name;
   final String? brand;
   final String baseUnit;
+  final Product? product;
+  final Store? store;
 
   String get unit => measurement;
   double get totalBaseSize => totalSize;
@@ -42,6 +46,8 @@ class PriceReport {
     String? baseUnit,
     String? name,
     String? brand,
+    Product? product,
+    Store? store,
   }) {
     final calculation = const UnitConverter().calculate(
       price: price,
@@ -74,8 +80,10 @@ class PriceReport {
       createdAt: createdAt,
       date: date ?? resolvedRecordedAt.toIso8601String(),
       notes: notes,
-      name: name,
-      brand: brand,
+      name: name ?? product?.name,
+      brand: brand ?? product?.brand,
+      product: product,
+      store: store,
       baseUnit: _normalizeBaseUnit(baseUnit ?? calculation.baseUnit),
     );
   }
@@ -97,6 +105,8 @@ class PriceReport {
     required this.notes,
     required this.name,
     required this.brand,
+    required this.product,
+    required this.store,
     required this.baseUnit,
   });
 
@@ -104,6 +114,8 @@ class PriceReport {
     final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     final recordedAt =
         DatabaseValueParser.dateTime(map['recorded_at']) ?? epoch;
+    final product = _joinedRecord<Product>(map['product'], Product.fromMap);
+    final store = _joinedRecord<Store>(map['store'], Store.fromMap);
     return PriceReport(
       id: DatabaseValueParser.integer(map['id']),
       ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
@@ -119,6 +131,10 @@ class PriceReport {
       createdAt: DatabaseValueParser.dateTime(map['created_at']) ?? epoch,
       date: recordedAt.toIso8601String(),
       notes: DatabaseValueParser.string(map['notes']),
+      name: DatabaseValueParser.string(map['product_name']) ?? product?.name,
+      brand: DatabaseValueParser.string(map['brand']) ?? product?.brand,
+      product: product,
+      store: store,
     );
   }
 
@@ -135,6 +151,11 @@ class PriceReport {
     'notes': notes,
     'recorded_at': recordedAt.toIso8601String(),
   };
+}
+
+T? _joinedRecord<T>(dynamic value, T Function(Map<String, dynamic>) fromMap) {
+  if (value is! Map) return null;
+  return fromMap(Map<String, dynamic>.from(value));
 }
 
 String _normalizeBaseUnit(String unit) {
