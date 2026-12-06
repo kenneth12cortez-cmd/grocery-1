@@ -1,0 +1,121 @@
+import 'package:flutter_application_1/features/price_reports/data/models/price_report_model.dart';
+import 'package:flutter_application_1/features/price_reports/data/price_report_repository.dart';
+import 'package:flutter_application_1/features/products/data/products_repository.dart';
+import 'package:flutter_application_1/features/products/logic/products_controller.dart';
+import 'package:flutter_application_1/features/stores/data/models/product_model.dart';
+import 'package:flutter_application_1/features/stores/data/models/store_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  test('ranks latest record per store by normalized unit price', () async {
+    final repository = _FakeProductsRepository();
+    final product = _product();
+    final listController = ProductsController(repository: repository);
+    addTearDown(listController.dispose);
+    await listController.loadProducts();
+
+    final summary = listController.bestPriceForProduct(product);
+    expect(summary?.report.id, 4);
+    expect(summary?.storeName, 'Best Market');
+    expect(summary?.calculation.displayUnitPrice, 50);
+
+    final detailsController = ProductDetailsController(
+      product: product,
+      repository: repository,
+    );
+    addTearDown(detailsController.dispose);
+    await detailsController.loadDetails();
+
+    expect(
+      detailsController.comparisons.map((comparison) => comparison.report.id),
+      [4, 3, 2],
+    );
+    expect(
+      detailsController.comparisons.map((comparison) => comparison.storeName),
+      ['Best Market', 'Value Shop', 'Market'],
+    );
+    expect(detailsController.comparisons.first.isBestValue, isTrue);
+    expect(
+      detailsController.comparisons[1].moreExpensivePercent,
+      closeTo(10, 0.000001),
+    );
+    expect(
+      detailsController.comparisons[2].moreExpensivePercent,
+      closeTo(20, 0.000001),
+    );
+    expect(detailsController.comparisons, hasLength(3));
+    expect(detailsController.history.map((entry) => entry.report.id), [
+      4,
+      3,
+      2,
+      1,
+    ]);
+  });
+}
+
+class _FakeProductsRepository extends ProductsRepository {
+  _FakeProductsRepository()
+    : super(priceReportRepository: _FakePriceReportRepository());
+
+  @override
+  Future<List<Product>> fetchProducts() async => [_product()];
+
+  @override
+  Future<List<ProductCategory>> fetchCategories() async => [
+    const ProductCategory(id: 1, name: 'Pantry'),
+  ];
+
+  @override
+  Future<List<Store>> fetchStores() async => [
+    _store(1, 'Market'),
+    _store(2, 'Value Shop'),
+    _store(3, 'Best Market'),
+  ];
+
+  @override
+  Future<List<PriceReport>> fetchPriceRecords({int? productId}) async {
+    final all = [
+      _report(id: 1, storeId: 1, price: 40, date: DateTime(2026, 1)),
+      _report(id: 2, storeId: 1, price: 60, date: DateTime(2026, 2)),
+      _report(id: 3, storeId: 2, price: 55, date: DateTime(2026, 3)),
+      _report(id: 4, storeId: 3, price: 50, date: DateTime(2026, 4)),
+    ];
+    return productId == null
+        ? all
+        : all.where((report) => report.productId == productId).toList();
+  }
+}
+
+class _FakePriceReportRepository extends PriceReportRepository {
+  _FakePriceReportRepository()
+    : super(client: SupabaseClient('http://localhost:54321', 'test-key'));
+}
+
+Product _product() => Product(
+  id: 7,
+  name: 'Rice',
+  brand: 'Fresh',
+  categoryId: 1,
+  ownerId: 'owner',
+  createdAt: DateTime(2026),
+);
+
+Store _store(int id, String name) =>
+    Store(id: id, name: name, ownerId: 'owner', createdAt: DateTime(2026));
+
+PriceReport _report({
+  required int id,
+  required int storeId,
+  required double price,
+  required DateTime date,
+}) => PriceReport(
+  id: id,
+  productId: 7,
+  storeId: storeId,
+  price: price,
+  itemCount: 1,
+  sizePerItem: 100,
+  measurement: 'g',
+  recordedAt: date,
+);

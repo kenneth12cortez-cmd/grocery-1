@@ -1,0 +1,372 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/utils/formatters.dart';
+import '../../../price_reports/presentation/pages/add_price_report_page.dart';
+import '../../../stores/data/models/product_model.dart';
+import '../../logic/products_controller.dart';
+
+class ProductDetailsPage extends StatefulWidget {
+  final Product product;
+  final String categoryName;
+
+  const ProductDetailsPage({
+    super.key,
+    required this.product,
+    this.categoryName = 'Uncategorized',
+  });
+
+  @override
+  State<ProductDetailsPage> createState() => _ProductDetailsPageState();
+}
+
+class _ProductDetailsPageState extends State<ProductDetailsPage> {
+  late final ProductDetailsController controller;
+  bool _hasLoggedPrice = false;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = ProductDetailsController(product: widget.product);
+    controller.loadDetails();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _logPrice() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddPriceReportPage(
+          productId: widget.product.id,
+          productName: widget.product.name,
+          brand: widget.product.brand,
+        ),
+      ),
+    );
+    if (result == true && mounted) {
+      _hasLoggedPrice = true;
+      await controller.loadDetails();
+    }
+  }
+
+  Widget _buildBody() {
+    if (controller.isLoading && controller.reports.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (controller.error != null && controller.reports.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Could not load product prices.\n${controller.error}',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: controller.loadDetails,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (controller.reports.isEmpty) {
+      return const Center(
+        child: Text('No price history recorded for this product yet.'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: controller.loadDetails,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          if (controller.error != null)
+            MaterialBanner(
+              content: Text('Could not refresh prices: ${controller.error}'),
+              actions: [
+                TextButton(
+                  onPressed: controller.loadDetails,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          _sectionTitle('Store-by-store value ranking'),
+          if (controller.comparisons.isEmpty)
+            const Text('No store prices to compare.')
+          else
+            ...controller.comparisons.map(_comparisonCard),
+          const SizedBox(height: 12),
+          _sectionTitle('Price & shrinkflation history'),
+          ...controller.history.map(_historyCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _comparisonCard(ProductStoreComparison item) {
+    final unitPrice = item.calculation.displayUnitPrice;
+    return Card(
+      color: item.isBestValue ? const Color(0xFFF1FAF3) : Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: item.isBestValue
+              ? const Color(0xFF8ACD98)
+              : const Color(0xFFE8E8E8),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.storeName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                if (item.isBestValue)
+                  const _ValueBadge(label: 'BEST VALUE')
+                else if (item.moreExpensivePercent != null)
+                  Text(
+                    '+${item.moreExpensivePercent!.toStringAsFixed(1)}%',
+                    style: const TextStyle(
+                      color: Color(0xFF9A5A24),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              Formatters.currency(item.report.price),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Text(item.packBreakdown),
+            const SizedBox(height: 4),
+            Text(
+              _unitPriceLabel(unitPrice, item.calculation.displayUnitLabel),
+              style: const TextStyle(color: Color(0xFF258642)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _historyCard(ProductHistoryEntry item) {
+    final report = item.report;
+    final localDate = report.recordedAt.toLocal();
+    final date =
+        '${localDate.year.toString().padLeft(4, '0')}-'
+        '${localDate.month.toString().padLeft(2, '0')}-'
+        '${localDate.day.toString().padLeft(2, '0')}';
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE8E8E8)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    date,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  item.storeName,
+                  style: const TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${Formatters.currency(report.price)} • ${item.packBreakdown}',
+            ),
+            Text(
+              _unitPriceLabel(
+                item.calculation.displayUnitPrice,
+                item.calculation.displayUnitLabel,
+              ),
+            ),
+            if (item.changeLabel != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    item.isShrinkflation
+                        ? Icons.warning_amber_rounded
+                        : Icons.trending_up,
+                    size: 17,
+                    color: item.isShrinkflation
+                        ? const Color(0xFFB36B00)
+                        : Colors.grey,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      item.changeLabel!,
+                      style: TextStyle(
+                        color: item.isShrinkflation
+                            ? const Color(0xFF9A5A00)
+                            : Colors.grey[700],
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.only(bottom: 10, top: 8),
+    child: Text(
+      title,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = widget.product.brand?.trim();
+    final subtitle = [
+      if (brand != null && brand.isNotEmpty) brand,
+      if (widget.categoryName != 'Uncategorized') widget.categoryName,
+    ].join(' · ');
+    return PopScope<Object?>(
+      canPop: !_hasLoggedPrice,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _hasLoggedPrice) {
+          _hasLoggedPrice = false;
+          Navigator.of(context).pop(true);
+        }
+      },
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            title: Text(widget.product.name),
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            elevation: 0,
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Color(0xFFE8F6EB),
+                      child: Icon(
+                        Icons.shopping_basket_outlined,
+                        color: Color(0xFF38A653),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.product.name,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty)
+                            Text(
+                              subtitle,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ElevatedButton.icon(
+                    onPressed: _logPrice,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Log Price for This Product'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF38A653),
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: _buildBody()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ValueBadge extends StatelessWidget {
+  final String label;
+
+  const _ValueBadge({required this.label});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: const Color(0xFF38A653),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  );
+}
+
+String _unitPriceLabel(double? price, String displayUnit) {
+  if (price == null || displayUnit.isEmpty) return 'Unit price unavailable';
+  return '${Formatters.currency(price)} / $displayUnit';
+}
