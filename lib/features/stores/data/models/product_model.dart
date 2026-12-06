@@ -6,8 +6,8 @@ class ProductCategory {
 
   factory ProductCategory.fromMap(Map<String, dynamic> map) {
     return ProductCategory(
-      id: (map['category_id'] as num).toInt(),
-      name: map['category_name'] as String,
+      id: (map['category_id'] as num?)?.toInt() ?? 0,
+      name: (map['category_name'] as String?) ?? 'Uncategorized',
     );
   }
 }
@@ -32,14 +32,17 @@ class Product {
   });
 
   factory Product.fromMap(Map<String, dynamic> map) {
+    final createdAt =
+        DateTime.tryParse(map['created_at'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return Product(
-      id: (map['product_id'] as num).toInt(),
-      name: map['product_name'] as String,
+      id: (map['product_id'] as num?)?.toInt() ?? 0,
+      name: (map['product_name'] as String?) ?? 'Unnamed Product',
       brand: map['brand'] as String?,
       categoryId: (map['category_id'] as num?)?.toInt(),
       storeId: (map['store_id'] as num?)?.toInt(),
-      ownerId: map['owner_id'] as String,
-      createdAt: DateTime.parse(map['created_at'] as String),
+      ownerId: (map['owner_id'] as String?) ?? '',
+      createdAt: createdAt,
     );
   }
 }

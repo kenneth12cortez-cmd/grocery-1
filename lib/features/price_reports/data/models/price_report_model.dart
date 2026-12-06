@@ -100,20 +100,23 @@ class PriceReport {
   });
 
   factory PriceReport.fromMap(Map<String, dynamic> map) {
-    final recordedAt = DateTime.parse(map['recorded_at'] as String);
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final recordedAt =
+        DateTime.tryParse(map['recorded_at'] as String? ?? '') ?? epoch;
     return PriceReport(
       id: (map['id'] as num?)?.toInt(),
-      ownerId: map['owner_id'] as String,
-      productId: (map['product_id'] as num).toInt(),
+      ownerId: (map['owner_id'] as String?) ?? '',
+      productId: (map['product_id'] as num?)?.toInt() ?? 0,
       storeId: (map['store_id'] as num?)?.toInt(),
-      price: (map['price'] as num).toDouble(),
-      itemCount: (map['item_count'] as num).toInt(),
-      sizePerItem: (map['size_per_item'] as num).toDouble(),
-      measurement: map['measurement'] as String,
-      unitPrice: (map['unit_price'] as num).toDouble(),
-      totalSize: (map['total_size'] as num).toDouble(),
+      price: (map['price'] as num?)?.toDouble() ?? 0.0,
+      itemCount: (map['item_count'] as num?)?.toInt() ?? 1,
+      sizePerItem: (map['size_per_item'] as num?)?.toDouble() ?? 1.0,
+      measurement: (map['measurement'] as String?) ?? 'pcs',
+      unitPrice: (map['unit_price'] as num?)?.toDouble() ?? 0.0,
+      totalSize: (map['total_size'] as num?)?.toDouble() ?? 0.0,
       recordedAt: recordedAt,
-      createdAt: DateTime.parse(map['created_at'] as String),
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '') ?? epoch,
       date: recordedAt.toIso8601String(),
       notes: map['notes'] as String?,
     );

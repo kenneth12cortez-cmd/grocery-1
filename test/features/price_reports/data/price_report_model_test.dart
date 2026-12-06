@@ -63,4 +63,36 @@ void main() {
     expect(json, isNot(contains('created_at')));
     expect(json['unit_price'], closeTo(0.2, 0.0001));
   });
+
+  test('uses safe defaults for nullable database values', () {
+    final report = PriceReport.fromMap({
+      'id': null,
+      'owner_id': null,
+      'product_id': null,
+      'store_id': null,
+      'price': null,
+      'item_count': null,
+      'size_per_item': null,
+      'measurement': null,
+      'unit_price': null,
+      'total_size': null,
+      'recorded_at': null,
+      'created_at': null,
+      'notes': null,
+    });
+
+    expect(report.id, isNull);
+    expect(report.ownerId, '');
+    expect(report.productId, 0);
+    expect(report.storeId, isNull);
+    expect(report.price, 0.0);
+    expect(report.itemCount, 1);
+    expect(report.sizePerItem, 1.0);
+    expect(report.measurement, 'pcs');
+    expect(report.unitPrice, 0.0);
+    expect(report.totalSize, 0.0);
+    expect(report.recordedAt, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+    expect(report.createdAt, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+    expect(report.notes, isNull);
+  });
 }

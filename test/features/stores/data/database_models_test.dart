@@ -44,4 +44,44 @@ void main() {
     expect(store.ownerId, 'owner-1');
     expect(store.createdAt, createdAt);
   });
+
+  test(
+    'uses safe defaults for missing product, category, and store values',
+    () {
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      final product = Product.fromMap({
+        'product_id': null,
+        'product_name': null,
+        'brand': null,
+        'category_id': null,
+        'store_id': null,
+        'owner_id': null,
+        'created_at': null,
+      });
+      final category = ProductCategory.fromMap({
+        'category_id': null,
+        'category_name': null,
+      });
+      final store = Store.fromMap({
+        'id': null,
+        'name': null,
+        'owner_id': null,
+        'created_at': null,
+      });
+
+      expect(product.id, 0);
+      expect(product.name, 'Unnamed Product');
+      expect(product.brand, isNull);
+      expect(product.categoryId, isNull);
+      expect(product.storeId, isNull);
+      expect(product.ownerId, '');
+      expect(product.createdAt, epoch);
+      expect(category.id, 0);
+      expect(category.name, 'Uncategorized');
+      expect(store.id, 0);
+      expect(store.name, 'Unnamed Store');
+      expect(store.ownerId, '');
+      expect(store.createdAt, epoch);
+    },
+  );
 }
