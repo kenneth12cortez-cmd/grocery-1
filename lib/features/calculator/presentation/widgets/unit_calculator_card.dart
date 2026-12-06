@@ -158,12 +158,15 @@ class UnitCalculatorCard extends StatelessWidget {
             child: TextFormField(
               key: ValueKey('calculator-count-$inputRevision'),
               initialValue: itemCountText,
+              enabled: !totalPackMode,
               onChanged: onItemCountChanged,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Pack count',
                 border: const OutlineInputBorder(),
                 errorText: itemCountError,
+                filled: totalPackMode,
+                fillColor: totalPackMode ? const Color(0xFFF2F4F3) : null,
               ),
             ),
           ),
@@ -264,12 +267,16 @@ class UnitCalculatorCard extends StatelessWidget {
         children: [
           Expanded(
             child: TextFormField(
+              key: ValueKey('price-entry-count-$totalPackMode'),
               initialValue: itemCountText,
+              enabled: !totalPackMode,
               onChanged: onItemCountChanged,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Pack count',
                 border: OutlineInputBorder(),
+                filled: totalPackMode,
+                fillColor: totalPackMode ? const Color(0xFFF2F4F3) : null,
               ),
             ),
           ),
@@ -331,17 +338,6 @@ class UnitCalculatorCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (totalPackMode &&
-                  (int.tryParse(itemCountText.trim()) ?? 0) > 1) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '₱${_pricePerPiece().toStringAsFixed(2)} / pc',
-                  style: const TextStyle(
-                    color: Color(0xFF388A4A),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -359,16 +355,8 @@ class UnitCalculatorCard extends StatelessWidget {
   }
 
   String _calculatorSubtitle(double unitPrice) {
-    final count = int.tryParse(itemCountText.trim()) ?? 0;
-    if (totalPackMode && count > 1 && calculation.displayUnitPrice != null) {
-      return '₱${calculation.displayUnitPrice!.toStringAsFixed(2)} / ${calculation.displayUnitLabel}  •  ₱${_pricePerPiece().toStringAsFixed(2)} / pc  •  ${_equationSummary()}';
-    }
     return '₱${unitPrice.toStringAsFixed(2)} / ${calculation.baseUnit}  •  ${_equationSummary()}';
   }
-
-  double _pricePerPiece() =>
-      (double.tryParse(priceText.trim()) ?? 0) /
-      (int.tryParse(itemCountText.trim()) ?? 1);
 
   String _compactNumber(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';

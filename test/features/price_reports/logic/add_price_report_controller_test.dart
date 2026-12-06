@@ -25,7 +25,7 @@ void main() {
     expect(controller.measurement, 'g');
   });
 
-  test('total pack mode stores normalized per-item and total sizes', () async {
+  test('total pack mode stores one item with the entered total size', () async {
     final repository = _CapturingPriceReportRepository();
     final controller = AddPriceReportController(
       storeId: 1,
@@ -39,6 +39,7 @@ void main() {
     );
     addTearDown(controller.dispose);
 
+    expect(controller.itemCountText, '1');
     expect(controller.unitPricePreview.totalBaseSize, 500);
     expect(
       await controller.submitReport(
@@ -51,9 +52,43 @@ void main() {
       isTrue,
     );
 
-    expect(repository.savedEntry?.itemCount, 70);
-    expect(repository.savedEntry?.sizePerItem, closeTo(500 / 70, 0.0001));
+    expect(repository.savedEntry?.itemCount, 1);
+    expect(repository.savedEntry?.sizePerItem, 500);
     expect(repository.savedEntry?.totalSize, 500);
+  });
+
+  test('editing entries infers total pack mode from item count', () {
+    final oneItem = PriceReport(
+      productId: 1,
+      price: 20,
+      itemCount: 1,
+      sizePerItem: 500,
+    );
+    final multiItem = PriceReport(
+      productId: 1,
+      price: 20,
+      itemCount: 4,
+      sizePerItem: 125,
+    );
+    final totalController = AddPriceReportController(
+      existingEntry: oneItem,
+      repository: PriceReportRepository(
+        client: SupabaseClient('http://localhost:54321', 'test-key'),
+      ),
+    );
+    final perPackController = AddPriceReportController(
+      existingEntry: multiItem,
+      repository: PriceReportRepository(
+        client: SupabaseClient('http://localhost:54321', 'test-key'),
+      ),
+    );
+    addTearDown(totalController.dispose);
+    addTearDown(perPackController.dispose);
+
+    expect(totalController.totalPackMode, isTrue);
+    expect(totalController.itemCountText, '1');
+    expect(perPackController.totalPackMode, isFalse);
+    expect(perPackController.itemCountText, '4');
   });
 }
 

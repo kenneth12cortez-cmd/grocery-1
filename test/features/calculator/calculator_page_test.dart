@@ -111,4 +111,51 @@ void main() {
       expect(tester.widget<ElevatedButton>(saveButton).onPressed, isNull);
     },
   );
+
+  testWidgets('total pack mode locks pack count at one', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CalculatorPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Total pack'));
+    await tester.pumpAndSettle();
+
+    final countFieldFinder = find.byKey(const ValueKey('calculator-count-1'));
+    final countField = tester.widget<TextFormField>(countFieldFinder);
+    expect(countField.enabled, isFalse);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: countFieldFinder,
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller
+          ?.text,
+      '1',
+    );
+
+    await tester.tap(find.text('Per pack'));
+    await tester.pumpAndSettle();
+
+    final unlockedCountFinder = find.byKey(
+      const ValueKey('calculator-count-2'),
+    );
+    final unlockedCountField = tester.widget<TextFormField>(
+      unlockedCountFinder,
+    );
+    expect(unlockedCountField.enabled, isTrue);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: unlockedCountFinder,
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller
+          ?.text,
+      '1',
+    );
+  });
 }

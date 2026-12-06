@@ -21,7 +21,7 @@ class CalculatorController extends ChangeNotifier {
     this.totalPackMode = false,
     this._unitConverter = const UnitConverter(),
   }) : priceText = price,
-       itemCountText = itemCount,
+       itemCountText = totalPackMode ? '1' : itemCount,
        sizePerItemText = sizePerItem,
        measurement = _selectableMeasurement(measurement);
 
@@ -43,9 +43,7 @@ class CalculatorController extends ChangeNotifier {
     final sizeInput = double.tryParse(sizePerItemText.trim()) ?? 0;
     return _unitConverter.calculate(
       price: double.tryParse(priceText.trim()) ?? 0,
-      itemCount: totalPackMode
-          ? 1
-          : int.tryParse(itemCountText.trim()) ?? 0,
+      itemCount: totalPackMode ? 1 : int.tryParse(itemCountText.trim()) ?? 0,
       sizePerItem: sizeInput,
       unit: measurement,
     );
@@ -55,7 +53,7 @@ class CalculatorController extends ChangeNotifier {
 
   bool get _inputsAreValid {
     final price = double.tryParse(priceText.trim());
-    final itemCount = int.tryParse(itemCountText.trim());
+    final itemCount = totalPackMode ? 1 : int.tryParse(itemCountText.trim());
     final size = double.tryParse(sizePerItemText.trim());
     return price != null &&
         price.isFinite &&
@@ -95,7 +93,7 @@ class CalculatorController extends ChangeNotifier {
 
   bool calculate() {
     final price = double.tryParse(priceText.trim());
-    final itemCount = int.tryParse(itemCountText.trim());
+    final itemCount = totalPackMode ? 1 : int.tryParse(itemCountText.trim());
     final sizePerPack = double.tryParse(sizePerItemText.trim());
 
     priceError = price == null || !price.isFinite || price <= 0
@@ -137,7 +135,7 @@ class CalculatorController extends ChangeNotifier {
       CalculationHistoryItem(
         label: labelText.trim(),
         price: price,
-        packCount: itemCount!,
+        packCount: totalPackMode ? 1 : itemCount!,
         sizePerPack: sizePerPack,
         totalPackMode: totalPackMode,
         unit: measurement,
@@ -174,7 +172,7 @@ class CalculatorController extends ChangeNotifier {
 
   void loadCalculation(CalculationHistoryItem item) {
     priceText = _formatInput(item.price);
-    itemCountText = item.packCount.toString();
+    itemCountText = item.totalPackMode ? '1' : item.packCount.toString();
     sizePerItemText = _formatInput(item.sizePerPack);
     totalPackMode = item.totalPackMode;
     measurement = _selectableMeasurement(item.unit);
@@ -256,6 +254,8 @@ class CalculatorController extends ChangeNotifier {
 
   void setTotalPackMode(bool value) {
     totalPackMode = value;
+    if (value) itemCountText = '1';
+    inputRevision++;
     _markStale();
     notifyListeners();
   }

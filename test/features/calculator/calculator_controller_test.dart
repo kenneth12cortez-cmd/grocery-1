@@ -69,17 +69,37 @@ void main() {
     );
     addTearDown(controller.dispose);
 
+    expect(controller.itemCountText, '1');
     expect(controller.unitPricePreview.totalBaseSize, 500);
     expect(controller.unitPricePreview.displayUnitPrice, 24);
     expect(controller.calculate(), isTrue);
     expect(controller.history.first.totalPackMode, isTrue);
+    expect(controller.history.first.packCount, 1);
     expect(controller.history.first.totalBaseSize, 500);
 
     controller.setTotalPackMode(false);
     controller.loadCalculation(controller.history.first);
     expect(controller.totalPackMode, isTrue);
+    expect(controller.itemCountText, '1');
     expect(controller.sizePerItemText, '500');
   });
+
+  test(
+    'switching to total pack resets the count and switching back unlocks it',
+    () {
+      final controller = CalculatorController(itemCount: '8');
+      addTearDown(controller.dispose);
+
+      controller.setTotalPackMode(true);
+      expect(controller.itemCountText, '1');
+      expect(controller.totalPackMode, isTrue);
+
+      controller.setTotalPackMode(false);
+      controller.setItemCountText('4');
+      expect(controller.itemCountText, '4');
+      expect(controller.totalPackMode, isFalse);
+    },
+  );
 
   test('clears inputs and restores history values as uncalculated', () async {
     final controller = CalculatorController(

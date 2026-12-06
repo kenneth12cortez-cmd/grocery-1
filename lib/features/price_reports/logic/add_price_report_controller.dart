@@ -31,7 +31,7 @@ class AddPriceReportController extends ChangeNotifier {
     String? price,
     String? itemCount,
     String? sizePerItem,
-    this.totalPackMode = false,
+    bool? totalPackMode,
     String? measurement,
     String? productName,
     String? brand,
@@ -44,7 +44,10 @@ class AddPriceReportController extends ChangeNotifier {
        selectedStoreId = storeId ?? existingEntry?.storeId,
        selectedProductId = productId ?? existingEntry?.productId,
        priceText = price ?? existingEntry?.price.toString() ?? '',
-       itemCountText = itemCount ?? existingEntry?.itemCount.toString() ?? '1',
+       itemCountText = (totalPackMode ?? (existingEntry?.itemCount == 1))
+           ? '1'
+           : itemCount ?? existingEntry?.itemCount.toString() ?? '1',
+       totalPackMode = totalPackMode ?? (existingEntry?.itemCount == 1),
        sizePerItemText =
            sizePerItem ?? existingEntry?.sizePerItem.toString() ?? '1',
        measurement = _toSelectableMeasurement(
@@ -159,6 +162,7 @@ class AddPriceReportController extends ChangeNotifier {
 
   void setTotalPackMode(bool value) {
     totalPackMode = value;
+    if (value) itemCountText = '1';
     notifyListeners();
   }
 
@@ -207,7 +211,7 @@ class AddPriceReportController extends ChangeNotifier {
   }) async {
     final selectedMeasurement = _toSelectableMeasurement(measurement);
     final validationError = Validators.price(priceText);
-    final itemCount = int.tryParse(itemCountText.trim());
+    final itemCount = totalPackMode ? 1 : int.tryParse(itemCountText.trim());
     final sizeInput = double.tryParse(sizePerItemText.trim());
     if (validationError != null) {
       message = validationError;
@@ -244,7 +248,7 @@ class AddPriceReportController extends ChangeNotifier {
     }
 
     final price = double.parse(priceText.trim());
-    final sizePerItem = totalPackMode ? sizeInput / itemCount : sizeInput;
+    final sizePerItem = sizeInput;
     final calculation = _unitConverter.calculate(
       price: price,
       itemCount: itemCount,
@@ -258,7 +262,7 @@ class AddPriceReportController extends ChangeNotifier {
     }
 
     this.priceText = priceText;
-    this.itemCountText = itemCountText;
+    this.itemCountText = totalPackMode ? '1' : itemCountText;
     this.sizePerItemText = sizePerItemText;
     this.totalPackMode = totalPackMode;
     this.measurement = selectedMeasurement;

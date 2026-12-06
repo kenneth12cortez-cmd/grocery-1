@@ -165,7 +165,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _openPriceEntry(
       context,
       price: item.price.toString(),
-      itemCount: item.packCount.toString(),
+      itemCount: item.totalPackMode ? '1' : item.packCount.toString(),
       sizePerItem: item.sizePerPack.toString(),
       totalPackMode: item.totalPackMode,
       measurement: item.unit,

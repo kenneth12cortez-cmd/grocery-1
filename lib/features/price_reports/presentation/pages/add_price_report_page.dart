@@ -13,7 +13,7 @@ class AddPriceReportPage extends StatefulWidget {
   final String? price;
   final String? itemCount;
   final String? sizePerItem;
-  final bool totalPackMode;
+  final bool? totalPackMode;
   final String? measurement;
   final PriceReport? existingEntry;
 
@@ -27,7 +27,7 @@ class AddPriceReportPage extends StatefulWidget {
     this.price,
     this.itemCount,
     this.sizePerItem,
-    this.totalPackMode = false,
+    this.totalPackMode,
     this.measurement,
     this.existingEntry,
   });
