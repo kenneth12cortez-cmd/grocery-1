@@ -48,10 +48,10 @@ void main() {
       'measurement': 'kg',
       'recorded_at': createdAt.toIso8601String(),
       'product': {
-        'product_id': 10,
-        'product_name': 'Rice',
+        'id': 10,
+        'name': 'Rice',
         'brand': 'Grain Co',
-        'category_id': 4,
+        'category': 'Pantry',
         'owner_id': 'owner-1',
         'created_at': createdAt.toIso8601String(),
       },
@@ -66,6 +66,7 @@ void main() {
     expect(report.product, isA<Product>());
     expect(report.product?.name, 'Rice');
     expect(report.product?.brand, 'Grain Co');
+    expect(report.product?.category, 'Pantry');
     expect(report.store, isA<Store>());
     expect(report.store?.name, 'Market');
   });

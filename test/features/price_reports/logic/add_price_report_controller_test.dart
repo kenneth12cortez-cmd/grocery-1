@@ -202,7 +202,7 @@ class _CapturingPriceReportRepository extends PriceReportRepository {
     id: 10,
     name: name,
     brand: brand,
-    categoryId: categoryId,
+    category: categoryId == null ? null : 'Pantry',
     ownerId: 'owner',
     createdAt: DateTime(2026),
   );

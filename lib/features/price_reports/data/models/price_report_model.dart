@@ -131,7 +131,7 @@ class PriceReport {
       createdAt: DatabaseValueParser.dateTime(map['created_at']) ?? epoch,
       date: recordedAt.toIso8601String(),
       notes: DatabaseValueParser.string(map['notes']),
-      name: DatabaseValueParser.string(map['product_name']) ?? product?.name,
+      name: product?.name,
       brand: DatabaseValueParser.string(map['brand']) ?? product?.brand,
       product: product,
       store: store,

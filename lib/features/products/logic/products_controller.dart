@@ -63,6 +63,14 @@ class ProductSummary {
     required this.unitLabel,
     required this.shrinkflationDetected,
   });
+
+  bool get hasActivePrices => storeCount > 0;
+
+  String get priceStatusLabel =>
+      hasActivePrices ? '' : 'No active prices logged';
+
+  String get trackedStoresLabel =>
+      'Tracked at $storeCount ${storeCount == 1 ? 'store' : 'stores'}';
 }
 
 class ProductComparisonMetrics {
@@ -143,10 +151,8 @@ class ProductsController extends ChangeNotifier {
   }
 
   String categoryNameForProduct(Product product) {
-    for (final category in categories) {
-      if (category.id == product.categoryId) return category.name;
-    }
-    return 'Uncategorized';
+    final category = product.category?.trim();
+    return category == null || category.isEmpty ? 'Uncategorized' : category;
   }
 
   ProductSummary summaryForProduct(Product product) {
@@ -192,7 +198,7 @@ class ProductsController extends ChangeNotifier {
 }
 
 class ProductDetailsController extends ChangeNotifier {
-  final Product product;
+  Product product;
   final ProductsRepository _repository;
   final ShrinkflationHelper _shrinkflationHelper;
   bool _disposed = false;
@@ -216,6 +222,7 @@ class ProductDetailsController extends ChangeNotifier {
   );
   bool isLoading = false;
   String? error;
+  bool isMutating = false;
 
   @override
   void notifyListeners() {
@@ -241,6 +248,59 @@ class ProductDetailsController extends ChangeNotifier {
       error = exception.toString();
     } finally {
       isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updateProduct({
+    required String name,
+    required String? brand,
+    required String? category,
+  }) async {
+    if (isMutating) return false;
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      product = await _repository.updateProduct(
+        productId: product.id,
+        name: name,
+        brand: brand,
+        category: category,
+      );
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
+    }
+  }
+
+  Future<int?> priceRecordCount() async {
+    try {
+      return await _repository.countProductPriceRecords(product.id);
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> deleteProduct() async {
+    if (isMutating) return false;
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _repository.deleteProduct(product.id);
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
       notifyListeners();
     }
   }

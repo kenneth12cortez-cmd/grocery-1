@@ -235,9 +235,25 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
         ...controller.categories.map((category) {
           return _buildProductSection(
             category.name,
-            controller.productsForCategory(category.id),
+            controller.productsForCategory(category.name),
           );
         }),
+        ...controller.products
+            .map((product) => product.category?.trim())
+            .whereType<String>()
+            .where((categoryName) => categoryName.isNotEmpty)
+            .toSet()
+            .where(
+              (categoryName) => !controller.categories.any(
+                (category) => category.name == categoryName,
+              ),
+            )
+            .map(
+              (categoryName) => _buildProductSection(
+                categoryName,
+                controller.productsForCategory(categoryName),
+              ),
+            ),
         _buildProductSection(
           'Uncategorized',
           controller.productsForCategory(null),

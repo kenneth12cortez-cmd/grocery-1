@@ -9,7 +9,7 @@ void main() {
     id: 7,
     name: 'Coffee',
     brand: 'Fresh',
-    categoryId: 2,
+    category: 'Drinks',
     ownerId: 'owner-1',
     createdAt: DateTime(2026),
   );

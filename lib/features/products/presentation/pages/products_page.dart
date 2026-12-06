@@ -249,9 +249,11 @@ class _ProductSummaryCard extends StatelessWidget {
               ),
               const Divider(height: 24),
               if (bestPrice == null)
-                const Text(
-                  'No prices recorded yet.',
-                  style: TextStyle(color: Colors.grey),
+                Text(
+                  summary.hasActivePrices
+                      ? 'Unit price unavailable'
+                      : summary.priceStatusLabel,
+                  style: const TextStyle(color: Colors.grey),
                 )
               else ...[
                 Row(
@@ -300,8 +302,7 @@ class _ProductSummaryCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    'Tracked at ${summary.storeCount} '
-                    '${summary.storeCount == 1 ? 'store' : 'stores'}',
+                    summary.trackedStoresLabel,
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                   if (summary.storeCount >= 2 &&
