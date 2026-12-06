@@ -12,7 +12,6 @@ class StoreProductCard extends StatelessWidget {
   final String categoryName;
   final List<PriceReport> reports;
   final VoidCallback onTap;
-  final VoidCallback? onDelete;
 
   const StoreProductCard({
     super.key,
@@ -20,7 +19,6 @@ class StoreProductCard extends StatelessWidget {
     required this.categoryName,
     required this.reports,
     required this.onTap,
-    this.onDelete,
   });
 
   PriceReport? get _latestReport => reports.isEmpty ? null : reports.first;
@@ -127,21 +125,9 @@ class StoreProductCard extends StatelessWidget {
                   categoryName,
                 ].join(' · '),
               ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.add_circle_outline,
-                    color: Color(0xFF58B86B),
-                  ),
-                  IconButton(
-                    tooltip: onDelete == null
-                        ? 'Cannot delete a product with price reports'
-                        : 'Delete product',
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    onPressed: onDelete,
-                  ),
-                ],
+              trailing: const Icon(
+                Icons.add_circle_outline,
+                color: Color(0xFF58B86B),
               ),
               onTap: onTap,
             ),

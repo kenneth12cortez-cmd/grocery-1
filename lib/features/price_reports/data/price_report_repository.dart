@@ -22,9 +22,7 @@ class PriceReportRepository {
         .from('stores')
         .select('id, name, owner_id, created_at')
         .order('id');
-    return rows
-        .map<Store>((row) => Store.fromMap(row))
-        .toList(growable: false);
+    return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
   }
 
   Future<List<Product>> fetchProducts() async {
@@ -59,7 +57,9 @@ class PriceReportRepository {
       query = query.eq('store_id', storeId);
     }
 
-    final rows = await query.order('created_at', ascending: false);
+    final rows = await query
+        .order('recorded_at', ascending: false)
+        .order('created_at', ascending: false);
     return rows
         .map<PriceReport>((row) => PriceReport.fromMap(row))
         .toList(growable: false);
