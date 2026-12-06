@@ -4,10 +4,10 @@ class ProductCategory {
 
   const ProductCategory({required this.id, required this.name});
 
-  factory ProductCategory.fromJson(Map<String, dynamic> json) {
+  factory ProductCategory.fromMap(Map<String, dynamic> map) {
     return ProductCategory(
-      id: json['category_id'] as int,
-      name: json['category_name'] as String,
+      id: (map['category_id'] as num?)?.toInt() ?? 0,
+      name: (map['category_name'] as String?) ?? 'Uncategorized',
     );
   }
 }
@@ -15,22 +15,34 @@ class ProductCategory {
 class Product {
   final int id;
   final String name;
-  final String brand;
-  final int categoryId;
+  final String? brand;
+  final int? categoryId;
+  final int? storeId;
+  final String ownerId;
+  final DateTime createdAt;
 
   const Product({
     required this.id,
     required this.name,
     required this.brand,
     required this.categoryId,
+    required this.storeId,
+    required this.ownerId,
+    required this.createdAt,
   });
 
-  factory Product.fromJson(Map<String, dynamic> json) {
+  factory Product.fromMap(Map<String, dynamic> map) {
+    final createdAt =
+        DateTime.tryParse(map['created_at'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return Product(
-      id: json['product_id'] as int,
-      name: json['product_name'] as String,
-      brand: json['brand']?.toString() ?? '',
-      categoryId: json['category_id'] as int,
+      id: (map['product_id'] as num?)?.toInt() ?? 0,
+      name: (map['product_name'] as String?) ?? 'Unnamed Product',
+      brand: map['brand'] as String?,
+      categoryId: (map['category_id'] as num?)?.toInt(),
+      storeId: (map['store_id'] as num?)?.toInt(),
+      ownerId: (map['owner_id'] as String?) ?? '',
+      createdAt: createdAt,
     );
   }
 }

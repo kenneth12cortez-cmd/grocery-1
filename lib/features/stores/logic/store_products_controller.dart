@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,16 +10,15 @@ class StoreProductsController extends ChangeNotifier {
   final SupabaseClient _client;
   bool _disposed = false;
 
-  StoreProductsController({
-    required this.storeId,
-    SupabaseClient? client,
-  }) : _client = client ?? Supabase.instance.client;
+  StoreProductsController({required this.storeId, SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
 
   List<ProductCategory> categories = [];
   List<Product> products = [];
   List<PriceReport> reports = [];
   bool isLoading = false;
   String? error;
+  String searchQuery = '';
 
   @override
   void notifyListeners() {
@@ -41,25 +41,36 @@ class StoreProductsController extends ChangeNotifier {
           .from('categories')
           .select('category_id, category_name')
           .order('category_id');
+
       final productRows = await _client
           .from('products')
-          .select('product_id, product_name, brand, category_id')
+          .select(
+            'product_id, product_name, brand, category_id, store_id, owner_id, created_at',
+          )
+          .eq('store_id', storeId)
           .order('category_id')
           .order('product_id');
+
       final reportRows = await _client
           .from('price_records')
-          .select('product_id, price, notes, created_at')
+          .select(
+            'id, owner_id, product_id, store_id, price, item_count, '
+            'size_per_item, measurement, total_size, unit_price, notes, '
+            'recorded_at, created_at',
+          )
           .eq('store_id', storeId)
           .order('created_at', ascending: false);
 
       categories = categoryRows
-          .map<ProductCategory>((row) => ProductCategory.fromJson(row))
+          .map<ProductCategory>((row) => ProductCategory.fromMap(row))
           .toList(growable: false);
+
       products = productRows
-          .map<Product>((row) => Product.fromJson(row))
+          .map<Product>((row) => Product.fromMap(row))
           .toList(growable: false);
+
       reports = reportRows
-          .map<PriceReport>((row) => PriceReport.fromJson(row))
+          .map<PriceReport>((row) => PriceReport.fromMap(row))
           .toList(growable: false);
     } catch (exception) {
       error = exception.toString();
@@ -69,8 +80,76 @@ class StoreProductsController extends ChangeNotifier {
     }
   }
 
-  List<Product> productsForCategory(int categoryId) {
-    return products
+  void setSearchQuery(String query) {
+    searchQuery = query;
+    notifyListeners();
+  }
+
+  List<Product> get filteredProducts {
+    final query = searchQuery.trim().toLowerCase();
+
+    if (query.isEmpty) return products;
+
+    return products.where((product) {
+      return product.name.toLowerCase().contains(query) ||
+          (product.brand?.toLowerCase().contains(query) ?? false);
+    }).toList(growable: false);
+  }
+
+  Future<bool> addProduct({
+    required String name,
+    required String brand,
+    required int categoryId,
+  }) async {
+    if (name.trim().isEmpty) {
+      error = 'Product name cannot be empty.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      await _client.from('products').insert({
+        'product_name': name.trim(),
+        'brand': brand.trim().isEmpty ? null : brand.trim(),
+        'category_id': categoryId,
+        'store_id': storeId,
+      });
+
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteProduct(int productId) async {
+    if (reportsForProduct(productId).isNotEmpty) {
+      error = 'This product has price reports and cannot be deleted.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      await _client
+          .from('products')
+          .delete()
+          .eq('product_id', productId)
+          .eq('store_id', storeId);
+
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  List<Product> productsForCategory(int? categoryId) {
+    return filteredProducts
+
         .where((product) => product.categoryId == categoryId)
         .toList(growable: false);
   }
