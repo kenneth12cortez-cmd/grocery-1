@@ -6,14 +6,14 @@ void main() {
   testWidgets('validates the name and returns its trimmed value', (
     tester,
   ) async {
-    String? submittedName;
+    StoreFormValues? submitted;
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
               onPressed: () async {
-                submittedName = await showDialog<String>(
+                submitted = await showDialog<StoreFormValues>(
                   context: context,
                   builder: (context) => const AddStoreDialog(),
                 );
@@ -32,10 +32,15 @@ void main() {
 
     expect(find.text('Store name cannot be empty.'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField), '  Market  ');
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '  Market  ');
+    await tester.enterText(fields.at(1), ' Downtown ');
+    await tester.enterText(fields.at(2), ' Main Street ');
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
-    expect(submittedName, 'Market');
+    expect(submitted?.name, 'Market');
+    expect(submitted?.branch, 'Downtown');
+    expect(submitted?.location, 'Main Street');
   });
 }

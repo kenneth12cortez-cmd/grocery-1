@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../calculator/presentation/pages/calculator_page.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
 import '../widgets/add_store_dialog.dart';
 import '../widgets/store_list_item.dart';
-import 'store_products_page.dart';
+import 'store_details_page.dart';
 
 class StoresPage extends StatefulWidget {
   const StoresPage({super.key});
@@ -30,28 +29,27 @@ class _StoresPageState extends State<StoresPage> {
     super.dispose();
   }
 
-  void openStore(Store store) {
-    Navigator.push(
+  Future<void> openStore(Store store) async {
+    await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            StoreProductsPage(storeId: store.id, storeName: store.name),
-      ),
+      MaterialPageRoute(builder: (context) => StoreDetailsPage(store: store)),
     );
+    if (mounted) await controller.loadStores();
   }
 
   Future<void> addStore() async {
-    final name = await showDialog<String>(
+    final values = await showDialog<StoreFormValues>(
       context: context,
-      builder: (dialogContext) => const AddStoreDialog(),
+      builder: (context) => const AddStoreDialog(),
     );
+    if (values == null || !mounted) return;
 
-    if (name == null || !mounted) return;
-
-    final success = await controller.addStore(name);
-
+    final success = await controller.addStore(
+      values.name,
+      branch: values.branch,
+      location: values.location,
+    );
     if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -63,119 +61,75 @@ class _StoresPageState extends State<StoresPage> {
     );
   }
 
-  Future<void> deleteStore(Store store) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Store'),
-        content: Text(
-          'Are you sure you want to delete ${store.name}?\n\n'
-          'Its products will also be deleted. Stores with price reports cannot be deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
+  Widget _refreshableState(Widget child, double height) => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    children: [SizedBox(height: height, child: child)],
+  );
+
+  Widget _buildContent() {
+    return RefreshIndicator(
+      onRefresh: controller.loadStores,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (controller.isLoading && controller.stores.isEmpty) {
+            return _refreshableState(
+              const Center(child: CircularProgressIndicator()),
+              constraints.maxHeight,
+            );
+          }
+          if (controller.error != null && controller.stores.isEmpty) {
+            return _refreshableState(
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Could not load stores.\n${controller.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: controller.loadStores,
+                        child: const Text('Try Again'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              constraints.maxHeight,
+            );
+          }
+          if (controller.stores.isEmpty) {
+            return _refreshableState(
+              const Center(child: Text('No stores available yet.')),
+              constraints.maxHeight,
+            );
+          }
+
+          final stores = controller.filteredStores;
+          if (stores.isEmpty) {
+            return _refreshableState(
+              const Center(child: Text('No matching stores found.')),
+              constraints.maxHeight,
+            );
+          }
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            itemCount: stores.length,
+            itemBuilder: (context, index) {
+              final store = stores[index];
+              return StoreListItem(
+                store: store,
+                summary: controller.summaryForStore(store.id),
+                onTap: () => openStore(store),
+              );
+            },
+          );
+        },
       ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    final success = await controller.deleteStore(store.id);
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? 'Store deleted successfully.'
-              : controller.error ?? 'Failed to delete store.',
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStoreList() {
-    if (controller.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF58B86B)),
-      );
-    }
-
-    if (controller.error != null && controller.stores.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Unable to load stores.'),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: controller.loadStores,
-              child: const Text('Try Again'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (controller.stores.isEmpty) {
-      return const Center(child: Text('No stores available yet.'));
-    }
-
-    final stores = controller.filteredStores;
-
-    if (stores.isEmpty) {
-      final emptyState = const Center(child: Text('No matching stores found.'));
-      if (controller.error == null) return emptyState;
-      return Column(
-        children: [
-          _loadErrorBanner(),
-          Expanded(child: emptyState),
-        ],
-      );
-    }
-
-    final storeList = ListView.builder(
-      itemCount: stores.length,
-      itemBuilder: (context, index) {
-        final store = stores[index];
-
-        return StoreListItem(
-          store: store,
-          onTap: () => openStore(store),
-          onDelete: controller.isMutating ? null : () => deleteStore(store),
-        );
-      },
-    );
-    if (controller.error == null) return storeList;
-    return Column(
-      children: [
-        _loadErrorBanner(),
-        Expanded(child: storeList),
-      ],
-    );
-  }
-
-  Widget _loadErrorBanner() {
-    return MaterialBanner(
-      content: Text('Failed to refresh stores: ${controller.error}'),
-      actions: [
-        TextButton(
-          onPressed: controller.loadStores,
-          child: const Text('Retry'),
-        ),
-      ],
     );
   }
 
@@ -190,47 +144,15 @@ class _StoresPageState extends State<StoresPage> {
             'Stores',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          actions: [
-            IconButton(
-              tooltip: 'Unit price calculator',
-              icon: const Icon(Icons.calculate_outlined),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const CalculatorPage(),
-                  ),
-                );
-              },
-            ),
-            IconButton(
-              tooltip: 'Add Store',
-              onPressed: controller.isLoading || controller.isMutating
-                  ? null
-                  : addStore,
-              icon: const Icon(Icons.add, color: Color(0xFF38A653)),
-            ),
-          ],
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Available Stores',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Browse stores and compare their reported prices.',
-                style: TextStyle(color: Colors.grey, fontSize: 14),
-              ),
-              const SizedBox(height: 20),
-              TextField(
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
                 onChanged: controller.setSearchQuery,
                 decoration: InputDecoration(
                   hintText: 'Search stores...',
@@ -243,10 +165,26 @@ class _StoresPageState extends State<StoresPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Expanded(child: _buildStoreList()),
-            ],
-          ),
+            ),
+            if (controller.error != null && controller.stores.isNotEmpty)
+              MaterialBanner(
+                content: Text('Could not refresh stores: ${controller.error}'),
+                actions: [
+                  TextButton(
+                    onPressed: controller.loadStores,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            Expanded(child: _buildContent()),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: controller.isLoading || controller.isMutating
+              ? null
+              : addStore,
+          icon: const Icon(Icons.add),
+          label: const Text('Add Store'),
         ),
       ),
     );

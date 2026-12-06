@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../calculator/presentation/pages/calculator_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../products/presentation/pages/products_page.dart';
 import '../../../stores/presentation/pages/stores_page.dart';
@@ -47,6 +48,13 @@ class _DashboardPageState extends State<DashboardPage> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const ProductsPage()),
+    );
+  }
+
+  void openCalculator() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CalculatorPage()),
     );
   }
 
@@ -98,6 +106,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   title: 'Compare Products',
                   description: 'Find the best unit prices across stores',
                   onTap: openProducts,
+                ),
+                const SizedBox(height: 12),
+                DashboardStoreCard(
+                  title: 'Unit Price Calculator',
+                  description: 'Compare package sizes and find better value',
+                  icon: Icons.calculate_outlined,
+                  onTap: openCalculator,
                 ),
               ],
             ),

@@ -2,46 +2,49 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
 import '../../data/models/product_model.dart';
+import '../../data/models/store_model.dart';
+import '../../logic/stores_controller.dart';
 import '../../logic/store_products_controller.dart';
+import '../widgets/add_store_dialog.dart';
 import '../widgets/store_product_card.dart';
 
-class StoreProductsPage extends StatefulWidget {
-  final int storeId;
-  final String storeName;
+class StoreDetailsPage extends StatefulWidget {
+  final Store store;
 
-  const StoreProductsPage({
-    super.key,
-    required this.storeId,
-    required this.storeName,
-  });
+  const StoreDetailsPage({super.key, required this.store});
 
   @override
-  State<StoreProductsPage> createState() => _StoreProductsPageState();
+  State<StoreDetailsPage> createState() => _StoreDetailsPageState();
 }
 
-class _StoreProductsPageState extends State<StoreProductsPage> {
+class _StoreDetailsPageState extends State<StoreDetailsPage> {
   late final StoreProductsController controller;
+  late final StoresController storeController;
+  late Store store;
 
   @override
   void initState() {
     super.initState();
-    controller = StoreProductsController(storeId: widget.storeId);
+    store = widget.store;
+    controller = StoreProductsController(storeId: store.id);
+    storeController = StoresController();
     controller.loadProducts();
   }
 
   @override
   void dispose() {
     controller.dispose();
+    storeController.dispose();
     super.dispose();
   }
 
   Future<void> openPriceReport({Product? product}) async {
-    final result = await Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => AddPriceReportPage(
-          storeId: widget.storeId,
-          storeName: widget.storeName,
+          storeId: store.id,
+          storeName: store.name,
           productId: product?.id,
           productName: product?.name,
           brand: product?.brand,
@@ -49,8 +52,101 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
       ),
     );
 
-    if (result == true && mounted) {
-      controller.loadProducts();
+    if (mounted) await controller.loadProducts();
+  }
+
+  Future<void> _editStore() async {
+    final values = await showDialog<StoreFormValues>(
+      context: context,
+      builder: (context) => AddStoreDialog(initialStore: store),
+    );
+    if (values == null || !mounted) return;
+    final success = await storeController.updateStore(
+      store.id,
+      name: values.name,
+      branch: values.branch,
+      location: values.location,
+    );
+    if (!mounted) return;
+    if (success) {
+      setState(() {
+        store = Store(
+          id: store.id,
+          name: values.name,
+          branch: values.branch?.trim().isEmpty ?? true
+              ? null
+              : values.branch!.trim(),
+          location: values.location?.trim().isEmpty ?? true
+              ? null
+              : values.location!.trim(),
+          ownerId: store.ownerId,
+          createdAt: store.createdAt,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Store updated successfully.')),
+      );
+      await controller.loadProducts();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(storeController.error ?? 'Failed to update store.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteStore() async {
+    final recordCount = await storeController.priceRecordCount(store.id);
+    if (!mounted) return;
+    if (recordCount == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            storeController.error ??
+                "Could not count this store's price records.",
+          ),
+        ),
+      );
+      return;
+    }
+    final reportDescription = recordCount == 1
+        ? '1 price record is'
+        : '$recordCount price records are';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Store?'),
+        content: Text(
+          '$reportDescription logged at ${store.name}. Deleting this store '
+          'will permanently remove ${recordCount == 1 ? 'it' : 'them'}; '
+          'global products will be kept.\n\nThis action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete Store'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final success = await storeController.deleteStore(store.id);
+    if (!mounted) return;
+    if (success) {
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(storeController.error ?? 'Failed to delete store.'),
+        ),
+      );
     }
   }
 
@@ -186,7 +282,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
       builder: (context, child) => Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: Text(widget.storeName),
+          title: Text(store.name),
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
@@ -195,6 +291,17 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
               onPressed: () => openPriceReport(),
               icon: const Icon(Icons.add),
               label: const Text('Add Price Entry'),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Store options',
+              onSelected: (value) {
+                if (value == 'edit') _editStore();
+                if (value == 'delete') _deleteStore();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit Store')),
+                PopupMenuItem(value: 'delete', child: Text('Delete Store')),
+              ],
             ),
           ],
         ),
