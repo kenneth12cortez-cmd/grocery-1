@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,11 +9,12 @@ class StoresController extends ChangeNotifier {
   bool _disposed = false;
 
   StoresController({SupabaseClient? client})
-    : _client = client ?? Supabase.instance.client;
+      : _client = client ?? Supabase.instance.client;
 
   List<Store> stores = [];
   bool isLoading = false;
   String? error;
+  String searchQuery = '';
 
   @override
   void notifyListeners() {
@@ -35,6 +37,7 @@ class StoresController extends ChangeNotifier {
           .from('stores')
           .select('id, name, owner_id, created_at')
           .order('id');
+
       stores = response
           .map<Store>((row) => Store.fromMap(row))
           .toList(growable: false);
@@ -43,6 +46,70 @@ class StoresController extends ChangeNotifier {
     } finally {
       isLoading = false;
       notifyListeners();
+    }
+  }
+
+  void setSearchQuery(String query) {
+    searchQuery = query;
+    notifyListeners();
+  }
+
+  List<Store> get filteredStores {
+    final query = searchQuery.trim().toLowerCase();
+
+    if (query.isEmpty) return stores;
+
+    return stores
+        .where((store) => store.name.toLowerCase().contains(query))
+        .toList(growable: false);
+  }
+
+  Future<bool> addStore(String name) async {
+    if (name.trim().isEmpty) {
+      error = 'Store name cannot be empty.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      await _client.from('stores').insert({
+        'name': name.trim(),
+      });
+
+      await loadStores();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteStore(int storeId) async {
+    try {
+      final reports = await _client
+          .from('price_records')
+          .select('id')
+          .eq('store_id', storeId)
+          .limit(1);
+
+      if (reports.isNotEmpty) {
+        error = 'This store has price reports and cannot be deleted.';
+        notifyListeners();
+        return false;
+      }
+
+      await _client
+          .from('stores')
+          .delete()
+          .eq('id', storeId);
+
+      await loadStores();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      notifyListeners();
+      return false;
     }
   }
 }
