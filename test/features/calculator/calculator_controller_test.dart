@@ -57,10 +57,10 @@ void main() {
     controller.setPriceText('50');
     controller.setItemCountText('0');
     expect(controller.calculate(), isFalse);
-    expect(controller.itemCountError, 'Pack count must be at least 1.');
+    expect(controller.itemCountError, 'Count / Pieces must be at least 1.');
   });
 
-  test('total pack mode uses entered size once and restores from history', () {
+  test('whole-pack size preserves count and restores from history', () {
     final controller = CalculatorController(
       price: '120',
       itemCount: '70',
@@ -69,37 +69,34 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    expect(controller.itemCountText, '1');
+    expect(controller.itemCountText, '70');
     expect(controller.unitPricePreview.totalBaseSize, 500);
     expect(controller.unitPricePreview.displayUnitPrice, 24);
     expect(controller.calculate(), isTrue);
     expect(controller.history.first.totalPackMode, isTrue);
-    expect(controller.history.first.packCount, 1);
+    expect(controller.history.first.packCount, 70);
     expect(controller.history.first.totalBaseSize, 500);
 
     controller.setTotalPackMode(false);
     controller.loadCalculation(controller.history.first);
     expect(controller.totalPackMode, isTrue);
-    expect(controller.itemCountText, '1');
+    expect(controller.itemCountText, '70');
     expect(controller.sizePerItemText, '500');
   });
 
-  test(
-    'switching to total pack resets the count and switching back unlocks it',
-    () {
-      final controller = CalculatorController(itemCount: '8');
-      addTearDown(controller.dispose);
+  test('switching size scope preserves an editable count', () {
+    final controller = CalculatorController(itemCount: '8');
+    addTearDown(controller.dispose);
 
-      controller.setTotalPackMode(true);
-      expect(controller.itemCountText, '1');
-      expect(controller.totalPackMode, isTrue);
+    controller.setTotalPackMode(true);
+    expect(controller.itemCountText, '8');
+    expect(controller.totalPackMode, isTrue);
 
-      controller.setTotalPackMode(false);
-      controller.setItemCountText('4');
-      expect(controller.itemCountText, '4');
-      expect(controller.totalPackMode, isFalse);
-    },
-  );
+    controller.setTotalPackMode(false);
+    controller.setItemCountText('4');
+    expect(controller.itemCountText, '4');
+    expect(controller.totalPackMode, isFalse);
+  });
 
   test('clears inputs and restores history values as uncalculated', () async {
     final controller = CalculatorController(

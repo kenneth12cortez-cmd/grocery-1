@@ -25,7 +25,7 @@ void main() {
     expect(controller.measurement, 'g');
   });
 
-  test('total pack mode stores one item with the entered total size', () async {
+  test('whole-pack size stores count and implied size per item', () async {
     final repository = _CapturingPriceReportRepository();
     final controller = AddPriceReportController(
       storeId: 1,
@@ -39,8 +39,9 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    expect(controller.itemCountText, '1');
+    expect(controller.itemCountText, '70');
     expect(controller.unitPricePreview.totalBaseSize, 500);
+    expect(controller.unitPricePreview.displayUnitPrice, 24);
     expect(
       await controller.submitReport(
         priceText: '120',
@@ -52,12 +53,13 @@ void main() {
       isTrue,
     );
 
-    expect(repository.savedEntry?.itemCount, 1);
-    expect(repository.savedEntry?.sizePerItem, 500);
+    expect(repository.savedEntry?.itemCount, 70);
+    expect(repository.savedEntry?.sizePerItem, closeTo(500 / 70, 0.0001));
     expect(repository.savedEntry?.totalSize, 500);
+    expect(repository.savedEntry?.unitPrice, closeTo(120 / 500, 0.0001));
   });
 
-  test('editing entries infers total pack mode from item count', () {
+  test('editing entries hydrate count and per-item size in per-item mode', () {
     final oneItem = PriceReport(
       productId: 1,
       price: 20,
@@ -69,6 +71,7 @@ void main() {
       price: 20,
       itemCount: 4,
       sizePerItem: 125,
+      measurement: 'ml',
     );
     final totalController = AddPriceReportController(
       existingEntry: oneItem,
@@ -85,10 +88,12 @@ void main() {
     addTearDown(totalController.dispose);
     addTearDown(perPackController.dispose);
 
-    expect(totalController.totalPackMode, isTrue);
+    expect(totalController.totalPackMode, isFalse);
     expect(totalController.itemCountText, '1');
     expect(perPackController.totalPackMode, isFalse);
     expect(perPackController.itemCountText, '4');
+    expect(perPackController.sizePerItemText, '125.0');
+    expect(perPackController.measurement, 'ml');
   });
 }
 

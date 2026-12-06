@@ -56,6 +56,7 @@ void main() {
       await tester.ensureVisible(find.text('₱25.00 / 100g').first);
       expect(find.text('₱25.00 / 100g'), findsNWidgets(2));
       expect(find.textContaining('₱50.00 ÷ (2 × 100g = 200g)'), findsOneWidget);
+      expect(find.textContaining('₱25.00 / pc • 100g / pc'), findsNWidgets(2));
       await tester.scrollUntilVisible(
         find.text('Save as Price Entry'),
         200,
@@ -112,16 +113,18 @@ void main() {
     },
   );
 
-  testWidgets('total pack mode locks pack count at one', (tester) async {
+  testWidgets('whole-pack mode keeps the count editable', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CalculatorPage()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Total pack'));
+    final initialCountFinder = find.byKey(const ValueKey('calculator-count-0'));
+    await tester.enterText(initialCountFinder, '70');
+    await tester.tap(find.text('Whole pack total'));
     await tester.pumpAndSettle();
 
     final countFieldFinder = find.byKey(const ValueKey('calculator-count-1'));
     final countField = tester.widget<TextFormField>(countFieldFinder);
-    expect(countField.enabled, isFalse);
+    expect(countField.enabled, isTrue);
     expect(
       tester
           .widget<TextField>(
@@ -132,10 +135,10 @@ void main() {
           )
           .controller
           ?.text,
-      '1',
+      '70',
     );
 
-    await tester.tap(find.text('Per pack'));
+    await tester.tap(find.text('Per item'));
     await tester.pumpAndSettle();
 
     final unlockedCountFinder = find.byKey(
@@ -155,7 +158,7 @@ void main() {
           )
           .controller
           ?.text,
-      '1',
+      '70',
     );
   });
 }

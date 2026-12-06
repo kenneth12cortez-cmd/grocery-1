@@ -165,7 +165,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _openPriceEntry(
       context,
       price: item.price.toString(),
-      itemCount: item.totalPackMode ? '1' : item.packCount.toString(),
+      itemCount: item.packCount.toString(),
       sizePerItem: item.sizePerPack.toString(),
       totalPackMode: item.totalPackMode,
       measurement: item.unit,
@@ -275,6 +275,16 @@ class _CalculationHistoryCard extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
+                    if (item.packCount > 1) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '₱${(item.price / item.packCount).toStringAsFixed(2)} / pc • ${_number(_sizePerItem(item))}${item.unit} / pc',
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Text(
                       '₱${item.normalizedUnitPrice.toStringAsFixed(2)} / ${item.normalizedUnitLabel}',
@@ -300,4 +310,9 @@ class _CalculationHistoryCard extends StatelessWidget {
 
   static String _number(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
+
+  static double _sizePerItem(CalculationHistoryItem item) =>
+      item.totalPackMode && item.packCount > 0
+      ? item.sizePerPack / item.packCount
+      : item.sizePerPack;
 }

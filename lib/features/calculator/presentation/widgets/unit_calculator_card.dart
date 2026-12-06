@@ -101,14 +101,9 @@ class UnitCalculatorCard extends StatelessWidget {
                 Text(
                   visibleResult
                       ? '₱${displayPrice.toStringAsFixed(2)} / $displayLabel'
-                      : '— / ${measurement == 'g' ||
-                                measurement == 'kg' ||
-                                measurement == 'oz' ||
-                                measurement == 'lb'
+                      : '— / ${measurement == 'g' || measurement == 'kg' || measurement == 'oz' || measurement == 'lb'
                             ? '100g'
-                            : measurement == 'ml' ||
-                                  measurement == 'L' ||
-                                  measurement == 'fl oz'
+                            : measurement == 'ml' || measurement == 'L' || measurement == 'fl oz'
                             ? '100ml'
                             : 'unit'}',
                   style: const TextStyle(
@@ -135,8 +130,8 @@ class UnitCalculatorCard extends StatelessWidget {
       const SizedBox(height: 16),
       SegmentedButton<bool>(
         segments: const [
-          ButtonSegment(value: false, label: Text('Per pack')),
-          ButtonSegment(value: true, label: Text('Total pack')),
+          ButtonSegment(value: false, label: Text('Per item')),
+          ButtonSegment(value: true, label: Text('Whole pack total')),
         ],
         selected: {totalPackMode},
         onSelectionChanged: (selection) =>
@@ -163,15 +158,12 @@ class UnitCalculatorCard extends StatelessWidget {
             child: TextFormField(
               key: ValueKey('calculator-count-$inputRevision'),
               initialValue: itemCountText,
-              enabled: !totalPackMode,
               onChanged: onItemCountChanged,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Pack count',
+                labelText: 'Count / Pieces',
                 border: const OutlineInputBorder(),
                 errorText: itemCountError,
-                filled: totalPackMode,
-                fillColor: totalPackMode ? const Color(0xFFF2F4F3) : null,
               ),
             ),
           ),
@@ -185,7 +177,7 @@ class UnitCalculatorCard extends StatelessWidget {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: totalPackMode ? 'Total size' : 'Size per pack',
+                labelText: 'Size',
                 border: const OutlineInputBorder(),
                 errorText: sizeError,
               ),
@@ -262,8 +254,8 @@ class UnitCalculatorCard extends StatelessWidget {
       const SizedBox(height: 12),
       SegmentedButton<bool>(
         segments: const [
-          ButtonSegment(value: false, label: Text('Per pack')),
-          ButtonSegment(value: true, label: Text('Total pack')),
+          ButtonSegment(value: false, label: Text('Per item')),
+          ButtonSegment(value: true, label: Text('Whole pack total')),
         ],
         selected: {totalPackMode},
         onSelectionChanged: (selection) =>
@@ -275,16 +267,13 @@ class UnitCalculatorCard extends StatelessWidget {
         children: [
           Expanded(
             child: TextFormField(
-              key: ValueKey('price-entry-count-$totalPackMode'),
+              key: const ValueKey('price-entry-count'),
               initialValue: itemCountText,
-              enabled: !totalPackMode,
               onChanged: onItemCountChanged,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Pack count',
+              decoration: const InputDecoration(
+                labelText: 'Count / Pieces',
                 border: OutlineInputBorder(),
-                filled: totalPackMode,
-                fillColor: totalPackMode ? const Color(0xFFF2F4F3) : null,
               ),
             ),
           ),
@@ -297,7 +286,7 @@ class UnitCalculatorCard extends StatelessWidget {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: totalPackMode ? 'Total size' : 'Size per pack',
+                labelText: 'Size',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -349,6 +338,13 @@ class UnitCalculatorCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              if (_itemCount > 1) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _perPieceSummary(),
+                  style: const TextStyle(color: Colors.black54),
+                ),
+              ],
             ],
           ),
         ),
@@ -366,8 +362,25 @@ class UnitCalculatorCard extends StatelessWidget {
   }
 
   String _calculatorSubtitle(double unitPrice) {
-    return '₱${unitPrice.toStringAsFixed(2)} / ${calculation.baseUnit}  •  ${_equationSummary()}';
+    return '₱${unitPrice.toStringAsFixed(2)} / ${calculation.baseUnit}  •  ${_equationSummary()}${_perPieceSuffix()}';
   }
+
+  int get _itemCount => int.tryParse(itemCountText.trim()) ?? 0;
+
+  double get _sizePerItem {
+    final size = double.tryParse(sizePerItemText.trim()) ?? 0;
+    return totalPackMode && _itemCount > 0 ? size / _itemCount : size;
+  }
+
+  String _perPieceSummary() =>
+      '₱${_pricePerPiece.toStringAsFixed(2)} / pc • ${_compactNumber(_sizePerItem)}$measurement / pc';
+
+  String _perPieceSuffix() =>
+      _itemCount > 1 ? '  •  ${_perPieceSummary()}' : '';
+
+  double get _pricePerPiece =>
+      (double.tryParse(priceText.trim()) ?? 0) /
+      (_itemCount > 0 ? _itemCount : 1);
 
   String _compactNumber(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
