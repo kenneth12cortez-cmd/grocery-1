@@ -1,0 +1,69 @@
+class CalculationHistoryItem {
+  final String label;
+  final double price;
+  final int packCount;
+  final double sizePerPack;
+  final String unit;
+  final double totalBaseSize;
+  final double baseUnitPrice;
+  final double normalizedUnitPrice;
+  final String normalizedUnitLabel;
+  final DateTime timestamp;
+
+  const CalculationHistoryItem({
+    required this.label,
+    required this.price,
+    required this.packCount,
+    required this.sizePerPack,
+    required this.unit,
+    required this.totalBaseSize,
+    required this.baseUnitPrice,
+    required this.normalizedUnitPrice,
+    required this.normalizedUnitLabel,
+    required this.timestamp,
+  });
+
+  String get baseUnit {
+    switch (unit) {
+      case 'g':
+      case 'kg':
+        return 'g';
+      case 'ml':
+      case 'L':
+      case 'l':
+        return 'ml';
+      case 'pcs':
+        return 'pcs';
+      default:
+        return '';
+    }
+  }
+
+  factory CalculationHistoryItem.fromJson(Map<String, dynamic> json) {
+    return CalculationHistoryItem(
+      label: json['label'] as String? ?? '',
+      price: (json['price'] as num).toDouble(),
+      packCount: (json['packCount'] as num).toInt(),
+      sizePerPack: (json['sizePerPack'] as num).toDouble(),
+      unit: json['unit'] as String,
+      totalBaseSize: (json['totalBaseSize'] as num).toDouble(),
+      baseUnitPrice: (json['baseUnitPrice'] as num).toDouble(),
+      normalizedUnitPrice: (json['normalizedUnitPrice'] as num).toDouble(),
+      normalizedUnitLabel: json['normalizedUnitLabel'] as String,
+      timestamp: DateTime.parse(json['timestamp'] as String),
+    );
+  }
+
+  Map<String, Object> toJson() => {
+    'label': label,
+    'price': price,
+    'packCount': packCount,
+    'sizePerPack': sizePerPack,
+    'unit': unit,
+    'totalBaseSize': totalBaseSize,
+    'baseUnitPrice': baseUnitPrice,
+    'normalizedUnitPrice': normalizedUnitPrice,
+    'normalizedUnitLabel': normalizedUnitLabel,
+    'timestamp': timestamp.toIso8601String(),
+  };
+}

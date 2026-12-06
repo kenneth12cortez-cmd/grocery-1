@@ -1,7 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/features/calculator/logic/calculator_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   test('updates live unit prices when calculator inputs change', () {
     final controller = CalculatorController(
       price: '120',
@@ -20,5 +25,54 @@ void main() {
     expect(controller.unitPricePreview.totalBaseSize, 8);
     expect(controller.unitPricePreview.pricePerBaseUnit, 15);
     expect(controller.unitPricePreview.displayUnitLabel, '1 pc');
+  });
+
+  test('requires valid inputs and invalidates a calculation after edits', () {
+    final controller = CalculatorController(
+      price: '50',
+      itemCount: '2',
+      sizePerItem: '100',
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.calculate(), isTrue);
+    expect(controller.canSave, isTrue);
+    expect(controller.calculatedResult?.totalBaseSize, 200);
+
+    controller.setPriceText('0');
+    expect(controller.canSave, isFalse);
+    expect(controller.calculatedResult, isNull);
+    expect(controller.calculate(), isFalse);
+    expect(controller.priceError, 'Enter a price greater than zero.');
+
+    controller.setPriceText('50');
+    controller.setItemCountText('0');
+    expect(controller.calculate(), isFalse);
+    expect(controller.itemCountError, 'Pack count must be at least 1.');
+  });
+
+  test('clears inputs and restores history values as uncalculated', () async {
+    final controller = CalculatorController(
+      price: '50',
+      itemCount: '2',
+      sizePerItem: '100',
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.calculate(), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(controller.history, hasLength(1));
+
+    final item = controller.history.first;
+    controller.clear();
+    expect(controller.priceText, isEmpty);
+    expect(controller.itemCountText, '1');
+    expect(controller.canSave, isFalse);
+
+    controller.loadCalculation(item);
+    expect(controller.priceText, '50');
+    expect(controller.itemCountText, '2');
+    expect(controller.sizePerItemText, '100');
+    expect(controller.calculatedResult, isNull);
   });
 }
