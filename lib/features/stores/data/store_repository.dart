@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../price_reports/data/models/price_report_model.dart';
 import 'models/store_model.dart';
 
 class StoreRepository {
@@ -12,7 +13,7 @@ class StoreRepository {
     final ownerId = _currentUserId();
     final rows = await _client
         .from('stores')
-        .select()
+        .select('id, name, owner_id, created_at')
         .eq('owner_id', ownerId)
         .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
@@ -37,19 +38,55 @@ class StoreRepository {
     return Store.fromMap(row);
   }
 
-  Future<void> deleteStore(int storeId) async {
+  Future<Store> updateStore(int storeId, {required String name}) async {
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Store name cannot be empty.');
+    }
+    final ownerId = _currentUserId();
+    final row = await _client
+        .from('stores')
+        .update({'name': normalizedName})
+        .eq('id', storeId)
+        .eq('owner_id', ownerId)
+        .select('id, name, owner_id, created_at')
+        .single();
+    return Store.fromMap(row);
+  }
+
+  Future<List<PriceReport>> fetchPriceRecords() async {
+    final rows = await _client
+        .from('price_records')
+        .select(
+          'id, owner_id, product_id, store_id, price, item_count, '
+          'size_per_item, measurement, total_size, unit_price, recorded_at, '
+          'created_at',
+        )
+        .eq('owner_id', _currentUserId())
+        .order('recorded_at', ascending: false)
+        .order('created_at', ascending: false);
+    return rows
+        .map<PriceReport>((row) => PriceReport.fromMap(row))
+        .toList(growable: false);
+  }
+
+  Future<int> countPriceRecords(int storeId) async {
     final ownerId = _currentUserId();
     final reports = await _client
         .from('price_records')
         .select('id')
         .eq('store_id', storeId)
-        .eq('owner_id', ownerId)
-        .limit(1);
+        .eq('owner_id', ownerId);
+    return reports.length;
+  }
 
-    if (reports.isNotEmpty) {
-      throw StateError('This store has price reports and cannot be deleted.');
-    }
-
+  Future<void> deleteStore(int storeId) async {
+    final ownerId = _currentUserId();
+    await _client
+        .from('price_records')
+        .delete()
+        .eq('store_id', storeId)
+        .eq('owner_id', ownerId);
     await _client
         .from('stores')
         .delete()

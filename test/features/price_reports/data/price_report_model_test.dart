@@ -66,6 +66,7 @@ void main() {
     expect(report.product, isA<Product>());
     expect(report.product?.name, 'Rice');
     expect(report.product?.brand, 'Grain Co');
+    expect(report.product?.categoryId, 4);
     expect(report.store, isA<Store>());
     expect(report.store?.name, 'Market');
   });

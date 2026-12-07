@@ -6,14 +6,14 @@ void main() {
   testWidgets('validates the name and returns its trimmed value', (
     tester,
   ) async {
-    String? submittedName;
+    StoreFormValues? submitted;
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
               onPressed: () async {
-                submittedName = await showDialog<String>(
+                submitted = await showDialog<StoreFormValues>(
                   context: context,
                   builder: (context) => const AddStoreDialog(),
                 );
@@ -36,6 +36,6 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
-    expect(submittedName, 'Market');
+    expect(submitted?.name, 'Market');
   });
 }

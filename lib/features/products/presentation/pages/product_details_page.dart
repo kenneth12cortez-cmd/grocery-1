@@ -3,16 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
 import '../../../stores/data/models/product_model.dart';
+import '../../data/products_repository.dart';
 import '../../logic/products_controller.dart';
+import '../widgets/edit_product_dialog.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   final Product product;
   final String categoryName;
+  final ProductsRepository? repository;
 
   const ProductDetailsPage({
     super.key,
     required this.product,
     this.categoryName = 'Uncategorized',
+    this.repository,
   });
 
   @override
@@ -22,11 +26,15 @@ class ProductDetailsPage extends StatefulWidget {
 class _ProductDetailsPageState extends State<ProductDetailsPage> {
   late final ProductDetailsController controller;
   bool _hasLoggedPrice = false;
+  bool _wasProductEdited = false;
 
   @override
   void initState() {
     super.initState();
-    controller = ProductDetailsController(product: widget.product);
+    controller = ProductDetailsController(
+      product: widget.product,
+      repository: widget.repository,
+    );
     controller.loadDetails();
   }
 
@@ -41,15 +49,110 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       context,
       MaterialPageRoute(
         builder: (context) => AddPriceReportPage(
-          productId: widget.product.id,
-          productName: widget.product.name,
-          brand: widget.product.brand,
+          productId: controller.product.id,
+          productName: controller.product.name,
+          brand: controller.product.brand,
         ),
       ),
     );
     if (result == true && mounted) {
       _hasLoggedPrice = true;
       await controller.loadDetails();
+    }
+  }
+
+  Future<void> _editProduct() async {
+    final categories = await controller.loadCategories();
+    if (!mounted) return;
+    if (categories == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.error ?? 'Could not load product categories.',
+          ),
+        ),
+      );
+      return;
+    }
+    final values = await showDialog<ProductFormValues>(
+      context: context,
+      builder: (context) => EditProductDialog(
+        product: controller.product,
+        categories: categories,
+      ),
+    );
+    if (values == null || !mounted) return;
+    final success = await controller.updateProduct(
+      name: values.name,
+      brand: values.brand,
+      categoryId: values.categoryId,
+    );
+    if (!mounted) return;
+    if (success) {
+      setState(() => _wasProductEdited = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Product updated successfully.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(controller.error ?? 'Failed to update product.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteProduct() async {
+    final recordCount = await controller.priceRecordCount();
+    if (!mounted) return;
+    if (recordCount == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.error ?? "Could not count this product's price records.",
+          ),
+        ),
+      );
+      return;
+    }
+    final reportDescription = recordCount == 1
+        ? '1 price record exists'
+        : '$recordCount price records exist';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Product?'),
+        content: Text(
+          '$reportDescription across all stores. Deleting this product will '
+          'permanently remove ${recordCount == 1 ? 'it' : 'all of them'}; '
+          'the stores themselves will be kept.\n\nThis action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete Product'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final success = await controller.deleteProduct();
+    if (!mounted) return;
+    if (success) {
+      _hasLoggedPrice = false;
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(controller.error ?? 'Failed to delete product.'),
+        ),
+      );
     }
   }
 
@@ -78,15 +181,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         ),
       );
     }
-    if (controller.reports.isEmpty) {
-      return const Center(
-        child: Text('No price history recorded for this product yet.'),
-      );
-    }
-
     return RefreshIndicator(
       onRefresh: controller.loadDetails,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           if (controller.error != null)
@@ -102,16 +200,28 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           _comparisonSummary(),
           _sectionTitle('Store-by-store value ranking'),
           if (controller.comparisons.isEmpty)
-            const Text('No store prices to compare.')
+            _emptySectionMessage(
+              controller.reports.isEmpty
+                  ? 'No active prices logged'
+                  : 'No comparable store prices available.',
+            )
           else
             ...controller.comparisons.map(_comparisonCard),
           const SizedBox(height: 12),
           _sectionTitle('Price & shrinkflation history'),
-          ...controller.history.map(_historyCard),
+          if (controller.history.isEmpty)
+            _emptySectionMessage('No price history recorded for this product.')
+          else
+            ...controller.history.map(_historyCard),
         ],
       ),
     );
   }
+
+  Widget _emptySectionMessage(String message) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(message, style: const TextStyle(color: Colors.grey)),
+  );
 
   Widget _comparisonSummary() {
     final metrics = controller.metrics;
@@ -149,7 +259,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           Expanded(
             child: _MetricTile(
               label: 'Max Spread',
-              value: metrics.storeCount == 1
+              value: metrics.storeCount == 0
+                  ? '—'
+                  : metrics.storeCount == 1
                   ? 'Single store'
                   : spread == null
                   ? '—'
@@ -310,11 +422,6 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final brand = widget.product.brand?.trim();
-    final subtitle = [
-      if (brand != null && brand.isNotEmpty) brand,
-      if (widget.categoryName != 'Uncategorized') widget.categoryName,
-    ].join(' · ');
     return PopScope<Object?>(
       canPop: !_hasLoggedPrice,
       onPopInvokedWithResult: (didPop, result) {
@@ -325,69 +432,105 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       },
       child: ListenableBuilder(
         listenable: controller,
-        builder: (context, child) => Scaffold(
-          backgroundColor: Colors.white,
-          appBar: AppBar(
-            title: Text(widget.product.name),
+        builder: (context, child) {
+          final product = controller.product;
+          final brand = product.brand?.trim();
+          String? updatedCategoryName;
+          if (_wasProductEdited && product.categoryId != null) {
+            for (final category in controller.categories) {
+              if (category.id == product.categoryId) {
+                updatedCategoryName = category.name;
+                break;
+              }
+            }
+          }
+          final resolvedCategory = _wasProductEdited
+              ? updatedCategoryName ?? 'Uncategorized'
+              : widget.categoryName;
+          final subtitle = [
+            if (brand != null && brand.isNotEmpty) brand,
+            if (resolvedCategory != 'Uncategorized') resolvedCategory,
+          ].join(' · ');
+          return Scaffold(
             backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            elevation: 0,
-          ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Row(
-                  children: [
-                    const CircleAvatar(
-                      backgroundColor: Color(0xFFE8F6EB),
-                      child: Icon(
-                        Icons.shopping_basket_outlined,
-                        color: Color(0xFF38A653),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.product.name,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (subtitle.isNotEmpty)
-                            Text(
-                              subtitle,
-                              style: const TextStyle(color: Colors.grey),
-                            ),
-                        ],
-                      ),
+            appBar: AppBar(
+              title: Text(product.name),
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              actions: [
+                PopupMenuButton<String>(
+                  tooltip: 'Product options',
+                  onSelected: (value) {
+                    if (value == 'edit') _editProduct();
+                    if (value == 'delete') _deleteProduct();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit Product')),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete Product'),
                     ),
                   ],
                 ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ElevatedButton.icon(
-                    onPressed: _logPrice,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Log Price for This Product'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF38A653),
-                      foregroundColor: Colors.white,
+              ],
+            ),
+            body: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: Color(0xFFE8F6EB),
+                        child: Icon(
+                          Icons.shopping_basket_outlined,
+                          color: Color(0xFF38A653),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              product.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (subtitle.isNotEmpty)
+                              Text(
+                                subtitle,
+                                style: const TextStyle(color: Colors.grey),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ElevatedButton.icon(
+                      onPressed: _logPrice,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Log Price for This Product'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF38A653),
+                        foregroundColor: Colors.white,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(child: _buildBody()),
-            ],
-          ),
-        ),
+                Expanded(child: _buildBody()),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

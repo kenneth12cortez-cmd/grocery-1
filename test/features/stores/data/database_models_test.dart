@@ -3,13 +3,13 @@ import 'package:flutter_application_1/features/stores/data/models/product_model.
 import 'package:flutter_application_1/features/stores/data/models/store_model.dart';
 
 void main() {
-  test('maps product fields and nullable foreign keys', () {
+  test('maps product fields and nullable values', () {
     final createdAt = DateTime.parse('2026-12-06T10:00:00Z');
     final product = Product.fromMap({
       'product_id': 7,
       'product_name': 'Apples',
       'brand': null,
-      'category_id': null,
+      'category_id': 4,
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
     });
@@ -17,7 +17,7 @@ void main() {
     expect(product.id, 7);
     expect(product.name, 'Apples');
     expect(product.brand, isNull);
-    expect(product.categoryId, isNull);
+    expect(product.categoryId, 4);
     expect(product.ownerId, 'owner-1');
     expect(product.createdAt, createdAt);
   });
@@ -31,8 +31,6 @@ void main() {
     final store = Store.fromMap({
       'id': 12,
       'name': 'Market',
-      'branch': 'Downtown',
-      'location': 'Main Street',
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
     });
@@ -41,8 +39,6 @@ void main() {
     expect(category.name, 'Produce');
     expect(store.id, 12);
     expect(store.name, 'Market');
-    expect(store.branch, 'Downtown');
-    expect(store.location, 'Main Street');
     expect(store.ownerId, 'owner-1');
     expect(store.createdAt, createdAt);
   });

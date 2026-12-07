@@ -8,6 +8,56 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('formats products with no remaining price records safely', () async {
+    final repository = _FakeProductsRepository(reports: []);
+    final product = _product();
+    final listController = ProductsController(repository: repository);
+    addTearDown(listController.dispose);
+    await listController.loadProducts();
+
+    final summary = listController.summaryForProduct(product);
+    expect(summary.bestPrice, isNull);
+    expect(summary.storeCount, 0);
+    expect(summary.hasActivePrices, isFalse);
+    expect(summary.priceStatusLabel, 'No active prices logged');
+    expect(summary.trackedStoresLabel, 'Tracked at 0 stores');
+
+    final detailsController = ProductDetailsController(
+      product: product,
+      repository: repository,
+    );
+    addTearDown(detailsController.dispose);
+    await detailsController.loadDetails();
+
+    expect(detailsController.comparisons, isEmpty);
+    expect(detailsController.history, isEmpty);
+    expect(detailsController.metrics.lowestCurrent, isNull);
+    expect(detailsController.metrics.averageUnitPrice, isNull);
+    expect(detailsController.metrics.maxSpreadPercent, isNull);
+    expect(detailsController.metrics.storeCount, 0);
+  });
+
+  test('updates product details through the controller', () async {
+    final repository = _FakeProductsRepository();
+    final controller = ProductDetailsController(
+      product: _product(),
+      repository: repository,
+    );
+    addTearDown(controller.dispose);
+
+    expect(
+      await controller.updateProduct(
+        name: 'Updated Rice',
+        brand: 'New Brand',
+        categoryId: 2,
+      ),
+      isTrue,
+    );
+    expect(controller.product.name, 'Updated Rice');
+    expect(controller.product.brand, 'New Brand');
+    expect(controller.product.categoryId, 2);
+  });
+
   test('ranks latest record per store by normalized unit price', () async {
     final repository = _FakeProductsRepository();
     final product = _product();
@@ -166,6 +216,21 @@ class _FakeProductsRepository extends ProductsRepository {
         ? all
         : all.where((report) => report.productId == productId).toList();
   }
+
+  @override
+  Future<Product> updateProduct({
+    required int productId,
+    required String name,
+    required String? brand,
+    required int? categoryId,
+  }) async => Product(
+    id: productId,
+    name: name,
+    brand: brand,
+    categoryId: categoryId,
+    ownerId: 'owner',
+    createdAt: DateTime(2026),
+  );
 }
 
 class _FakePriceReportRepository extends PriceReportRepository {

@@ -1,7 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/store_model.dart';
+
+class StoreFormValues {
+  final String name;
+
+  const StoreFormValues({required this.name});
+}
+
 class AddStoreDialog extends StatefulWidget {
-  const AddStoreDialog({super.key});
+  final Store? initialStore;
+
+  const AddStoreDialog({super.key, this.initialStore});
 
   @override
   State<AddStoreDialog> createState() => _AddStoreDialogState();
@@ -14,7 +24,8 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
+    final store = widget.initialStore;
+    _nameController = TextEditingController(text: store?.name ?? '');
   }
 
   @override
@@ -25,29 +36,35 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context).pop(_nameController.text.trim());
+    Navigator.of(context)
+        .pop(StoreFormValues(name: _nameController.text.trim()));
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.initialStore != null;
     return AlertDialog(
-      title: const Text('Add Store'),
+      title: Text(isEditing ? 'Edit Store' : 'Add Store'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
-          child: TextFormField(
-            controller: _nameController,
-            autofocus: false,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _submit(),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Store name cannot be empty.'
-                : null,
-            decoration: const InputDecoration(
-              labelText: 'Store Name',
-              border: OutlineInputBorder(),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                autofocus: false,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Store name cannot be empty.'
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Store Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -56,7 +73,10 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(onPressed: _submit, child: const Text('Add')),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(isEditing ? 'Save' : 'Add'),
+        ),
       ],
     );
   }

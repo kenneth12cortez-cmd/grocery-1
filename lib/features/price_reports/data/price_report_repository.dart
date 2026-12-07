@@ -148,7 +148,6 @@ class PriceReportRepository {
         'A category is required to create a product.',
       );
     }
-
     final created = await _client
         .from('products')
         .insert({
@@ -162,6 +161,55 @@ class PriceReportRepository {
     return Product.fromMap(created);
   }
 
+  Future<Product> updateProduct({
+    required int productId,
+    required String name,
+    required String? brand,
+    required int? categoryId,
+  }) async {
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Product name cannot be empty.');
+    }
+    final ownerId = _currentUserId();
+    final response = await _client
+        .from('products')
+        .update({
+          'product_name': normalizedName,
+          'brand': _normalizeOptionalValue(brand),
+          'category_id': categoryId,
+        })
+        .eq('product_id', productId)
+        .eq('owner_id', ownerId)
+        .select(_productColumns)
+        .single();
+    return Product.fromMap(response);
+  }
+
+  Future<int> countProductPriceRecords(int productId) async {
+    return await _client
+        .from('price_records')
+        .count()
+        .eq('product_id', productId)
+        .eq('owner_id', _currentUserId());
+  }
+
+  Future<void> deleteProductPriceRecords(int productId) async {
+    await _client
+        .from('price_records')
+        .delete()
+        .eq('product_id', productId)
+        .eq('owner_id', _currentUserId());
+  }
+
+  Future<void> deleteProductRecord(int productId) async {
+    await _client
+        .from('products')
+        .delete()
+        .eq('product_id', productId)
+        .eq('owner_id', _currentUserId());
+  }
+
   String _currentUserId() {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -172,4 +220,9 @@ class PriceReportRepository {
 
   String _normalizeProductName(String value) =>
       value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  String? _normalizeOptionalValue(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
+  }
 }

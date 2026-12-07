@@ -19,4 +19,24 @@ class ProductsRepository {
 
   Future<List<PriceReport>> fetchPriceRecords({int? productId}) =>
       _priceReportRepository.fetchPriceEntries(productId: productId);
+
+  Future<Product> updateProduct({
+    required int productId,
+    required String name,
+    required String? brand,
+    required int? categoryId,
+  }) => _priceReportRepository.updateProduct(
+    productId: productId,
+    name: name,
+    brand: brand,
+    categoryId: categoryId,
+  );
+
+  Future<int> countProductPriceRecords(int productId) =>
+      _priceReportRepository.countProductPriceRecords(productId);
+
+  Future<void> deleteProduct(int productId) async {
+    await _priceReportRepository.deleteProductPriceRecords(productId);
+    await _priceReportRepository.deleteProductRecord(productId);
+  }
 }
