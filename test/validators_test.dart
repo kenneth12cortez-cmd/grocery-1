@@ -6,6 +6,8 @@ void main() {
     test('validates email and password rules', () {
       expect(Validators.email('shopper@example.com'), isNull);
       expect(Validators.email('invalid-email'), isNotNull);
+      expect(Validators.username('FreshShopper'), isNull);
+      expect(Validators.username('   '), isNotNull);
       expect(Validators.password('secret1'), isNull);
       expect(Validators.password('short'), isNotNull);
       expect(Validators.confirmPassword('secret1', 'secret1'), isNull);

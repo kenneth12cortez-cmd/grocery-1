@@ -29,6 +29,11 @@ class ProfileIdentity extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 15),
+        const Text(
+          'Username',
+          style: TextStyle(fontSize: 13, color: Colors.grey),
+        ),
+        const SizedBox(height: 3),
         Text(
           username,
           style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../auth/presentation/pages/login_page.dart';
+import '../../../../core/utils/validators.dart';
+import '../../data/profile_repository.dart';
 import '../../logic/profile_controller.dart';
 import '../widgets/profile_action_buttons.dart';
 import '../widgets/profile_activity_section.dart';
@@ -8,7 +9,9 @@ import '../widgets/profile_bio_section.dart';
 import '../widgets/profile_identity.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final ProfileRepository? profileRepository;
+
+  const ProfilePage({super.key, this.profileRepository});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -20,7 +23,10 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    controller = ProfileController();
+    controller = ProfileController(repository: widget.profileRepository);
+    controller.loadProfile().then((_) {
+      if (mounted) showMessage();
+    });
   }
 
   @override
@@ -29,19 +35,42 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
-  Future<void> editBio() async {
-    final textController = TextEditingController(text: controller.bio);
-    final newBio = await showDialog<String>(
+  Future<void> editProfile() async {
+    final usernameController = TextEditingController(text: controller.username);
+    final bioController = TextEditingController(text: controller.bio);
+    final formKey = GlobalKey<FormState>();
+    final updatedProfile = await showDialog<(String, String)>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Bio'),
-        content: TextField(
-          controller: textController,
-          maxLength: 150,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Tell people something about yourself...',
-            border: OutlineInputBorder(),
+        title: const Text('Edit Profile'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: usernameController,
+                  validator: Validators.username,
+                  decoration: const InputDecoration(
+                    labelText: 'Username',
+                    hintText: 'Enter your username',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: bioController,
+                  maxLength: 150,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Bio',
+                    hintText: 'Tell people something about yourself...',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -50,17 +79,26 @@ class _ProfilePageState extends State<ProfilePage> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, textController.text.trim()),
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(dialogContext, (
+                usernameController.text.trim(),
+                bioController.text.trim(),
+              ));
+            },
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    textController.dispose();
+    usernameController.dispose();
+    bioController.dispose();
 
-    if (newBio == null || !mounted) return;
-    await controller.updateBio(newBio);
+    if (updatedProfile == null || !mounted) return;
+    await controller.updateProfile(
+      newUsername: updatedProfile.$1,
+      newBio: updatedProfile.$2,
+    );
     if (mounted) showMessage();
   }
 
@@ -69,11 +107,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!mounted) return;
 
     if (success) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-        (route) => false,
-      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
       showMessage();
     }
@@ -119,7 +153,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 25),
               ProfileEditButton(
                 isSaving: controller.isSaving,
-                onPressed: editBio,
+                onPressed: editProfile,
               ),
               const SizedBox(height: 25),
               ProfileBioSection(bio: controller.bio),

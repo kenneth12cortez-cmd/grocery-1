@@ -1,4 +1,11 @@
 class Validators {
+  static String? username(String? value) {
+    if ((value ?? '').trim().isEmpty) {
+      return 'Please enter a username.';
+    }
+    return null;
+  }
+
   static String? email(String? value) {
     final email = value?.trim() ?? '';
     if (!email.contains('@') || !email.contains('.')) {
