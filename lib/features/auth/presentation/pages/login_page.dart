@@ -34,7 +34,10 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> login() async {
-    if (!_formKey.currentState!.validate()) return;
+    debugPrint('[Login] button tapped');
+    final formIsValid = _formKey.currentState?.validate() ?? false;
+    debugPrint('[Login] form valid: $formIsValid');
+    if (!formIsValid) return;
 
     final success = await controller.login(
       email: emailController.text,
@@ -107,7 +110,9 @@ class _LoginPageState extends State<LoginPage> {
                     controller: emailController,
                     hintText: 'Email',
                     keyboardType: TextInputType.emailAddress,
-                    validator: Validators.email,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Please enter your email.'
+                        : null,
                   ),
 
                   const SizedBox(height: 15),

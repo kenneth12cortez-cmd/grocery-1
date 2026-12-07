@@ -10,8 +10,14 @@ import 'login_page.dart';
 class AuthGate extends StatefulWidget {
   final AuthRepository? authRepository;
   final ProfileRepository? profileRepository;
+  final WidgetBuilder? dashboardBuilder;
 
-  const AuthGate({super.key, this.authRepository, this.profileRepository});
+  const AuthGate({
+    super.key,
+    this.authRepository,
+    this.profileRepository,
+    this.dashboardBuilder,
+  });
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -62,7 +68,7 @@ class _AuthGateState extends State<AuthGate> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, child) => _controller.isAuthenticated
-          ? const DashboardPage()
+          ? widget.dashboardBuilder?.call(context) ?? const DashboardPage()
           : LoginPage(
               authRepository: widget.authRepository,
               profileRepository: widget.profileRepository,

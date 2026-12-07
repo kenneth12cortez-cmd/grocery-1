@@ -3,22 +3,13 @@ import 'dart:async';
 import 'package:flutter_application_1/features/auth/data/auth_repository.dart';
 import 'package:flutter_application_1/features/auth/presentation/pages/auth_gate.dart';
 import 'package:flutter_application_1/features/auth/presentation/pages/login_page.dart';
-import 'package:flutter_application_1/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:flutter_application_1/features/profile/presentation/pages/profile_page.dart';
 import 'package:flutter_application_1/features/profile/data/profile_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
-  setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
-    await Supabase.initialize(
-      url: 'http://localhost:54321',
-      publishableKey: 'test-key',
-    );
-  });
-
   testWidgets('login validates and displays field errors before sign-in', (
     tester,
   ) async {
@@ -35,7 +26,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pump();
 
-    expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    expect(find.text('Please enter your email.'), findsOneWidget);
     expect(find.text('Please enter your password.'), findsOneWidget);
     expect(repository.signInCalls, 0);
     await tester.pumpWidget(const SizedBox());
@@ -106,6 +97,7 @@ void main() {
         home: AuthGate(
           authRepository: repository,
           profileRepository: _FakeProfileRepository(),
+          dashboardBuilder: (_) => const Text('Dashboard'),
         ),
       ),
     );
@@ -116,7 +108,63 @@ void main() {
     await tester.pump();
 
     expect(repository.signInCalls, 1);
-    expect(find.byType(DashboardPage), findsOneWidget);
+    expect(repository.lastEmail, 'legacy-account');
+    expect(repository.lastPassword, 'secret1');
+    expect(find.text('Dashboard'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await repository.dispose();
+  });
+
+  testWidgets('sign-out returns to AuthGate and login works again', (
+    tester,
+  ) async {
+    final repository = _FakeAuthRepository();
+    final profileRepository = _FakeProfileRepository(
+      onSignOut: repository.signOut,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(
+          authRepository: repository,
+          profileRepository: profileRepository,
+          dashboardBuilder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                Navigator.push<void>(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ProfilePage(profileRepository: profileRepository),
+                  ),
+                );
+              },
+              child: const Text('Open Profile'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _enterCredentials(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Open Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Log Out'));
+    await tester.tap(find.text('Log Out'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Open Profile'), findsNothing);
+    expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
+    await _enterCredentials(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(repository.signInCalls, 2);
+    expect(find.text('Open Profile'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await repository.dispose();
   });
@@ -130,7 +178,7 @@ Future<void> _enterCredentials(WidgetTester tester) async {
     (widget) =>
         widget is TextField && widget.decoration?.hintText == 'Password',
   );
-  await tester.enterText(email, 'shopper@example.com');
+  await tester.enterText(email, 'legacy-account');
   await tester.enterText(password, 'secret1');
 }
 
@@ -139,6 +187,8 @@ class _FakeAuthRepository implements AuthRepository {
       StreamController<AuthState>.broadcast(sync: true);
   Object? signInError;
   int signInCalls = 0;
+  String? lastEmail;
+  String? lastPassword;
   bool _isAuthenticated = false;
   User? _currentUser;
 
@@ -154,6 +204,8 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signIn({required String email, required String password}) async {
     signInCalls++;
+    lastEmail = email;
+    lastPassword = password;
     final error = signInError;
     if (error != null) throw error;
 
@@ -188,10 +240,20 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> updatePassword(String password) async {}
 
+  Future<void> signOut() async {
+    _currentUser = null;
+    _isAuthenticated = false;
+    _authEvents.add(const AuthState(AuthChangeEvent.signedOut, null));
+  }
+
   Future<void> dispose() => _authEvents.close();
 }
 
 class _FakeProfileRepository implements ProfileRepository {
+  final Future<void> Function()? onSignOut;
+
+  _FakeProfileRepository({this.onSignOut});
+
   @override
   String get username => 'User';
 
@@ -217,5 +279,7 @@ class _FakeProfileRepository implements ProfileRepository {
   }) async {}
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    await onSignOut?.call();
+  }
 }

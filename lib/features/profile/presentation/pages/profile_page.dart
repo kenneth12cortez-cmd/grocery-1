@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../core/utils/validators.dart';
+import '../../data/profile_repository.dart';
 import '../../logic/profile_controller.dart';
 import '../widgets/profile_action_buttons.dart';
 import '../widgets/profile_activity_section.dart';
@@ -9,7 +9,9 @@ import '../widgets/profile_bio_section.dart';
 import '../widgets/profile_identity.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final ProfileRepository? profileRepository;
+
+  const ProfilePage({super.key, this.profileRepository});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -21,7 +23,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    controller = ProfileController();
+    controller = ProfileController(repository: widget.profileRepository);
     controller.loadProfile().then((_) {
       if (mounted) showMessage();
     });
@@ -105,11 +107,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!mounted) return;
 
     if (success) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-        (route) => false,
-      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
       showMessage();
     }

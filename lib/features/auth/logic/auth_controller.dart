@@ -43,24 +43,21 @@ class AuthController extends ChangeNotifier {
       return false;
     }
 
-    final emailError = Validators.email(email);
-    if (emailError != null) {
-      message = emailError;
-      notifyListeners();
-      return false;
-    }
-
     isLoading = true;
     message = null;
     notifyListeners();
 
     try {
+      debugPrint('[Login] calling signInWithPassword');
       await _repository.signIn(email: email.trim(), password: password);
+      debugPrint('[Login] signIn success');
       return true;
     } on AuthException catch (error) {
+      debugPrint('[Login] signIn error: ${error.message}');
       message = error.message;
       return false;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('[Login] signIn error: $error\n$stackTrace');
       message = 'Login failed. Please try again.';
       return false;
     } finally {
