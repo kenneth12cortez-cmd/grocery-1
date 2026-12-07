@@ -302,8 +302,10 @@ class _UsernameEditorSheetState extends State<_UsernameEditorSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowAlignment: OverflowBarAlignment.end,
                   children: [
                     TextButton(
                       onPressed: _isSaving
@@ -311,7 +313,6 @@ class _UsernameEditorSheetState extends State<_UsernameEditorSheet> {
                           : () => Navigator.pop(context),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: _isSaving ? null : _save,
                       child: _isSaving
@@ -465,8 +466,10 @@ class _PasswordEditorSheetState extends State<_PasswordEditorSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowAlignment: OverflowBarAlignment.end,
                   children: [
                     TextButton(
                       onPressed: _isSaving
@@ -474,7 +477,6 @@ class _PasswordEditorSheetState extends State<_PasswordEditorSheet> {
                           : () => Navigator.pop(context),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: _isSaving ? null : _save,
                       child: _isSaving

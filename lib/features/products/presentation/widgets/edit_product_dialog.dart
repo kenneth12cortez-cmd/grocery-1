@@ -120,6 +120,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int?>(
+              isExpanded: true,
               initialValue: _selectedCategoryId,
               hint: const Text('Uncategorized'),
               decoration: const InputDecoration(

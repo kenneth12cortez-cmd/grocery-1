@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../compact_viewport.dart';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -112,6 +114,24 @@ void main() {
       expect(tester.widget<ElevatedButton>(saveButton).onPressed, isNull);
     },
   );
+
+  testWidgets('calculator rows fit a compact viewport', (tester) async {
+    useCompactViewport(tester);
+    await tester.pumpWidget(const MaterialApp(home: CalculatorPage()));
+    await tester.pumpAndSettle();
+
+    final modeSelector = find.byType(DropdownButtonFormField<bool>);
+    await tester.tap(modeSelector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Whole pack total'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<DropdownButtonFormField<bool>>(modeSelector).initialValue,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('whole-pack mode keeps the count editable', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CalculatorPage()));

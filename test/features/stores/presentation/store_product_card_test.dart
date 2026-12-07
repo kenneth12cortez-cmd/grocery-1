@@ -4,6 +4,8 @@ import 'package:flutter_application_1/features/price_reports/data/models/price_r
 import 'package:flutter_application_1/features/stores/data/models/product_model.dart';
 import 'package:flutter_application_1/features/stores/presentation/widgets/store_product_card.dart';
 
+import '../../../compact_viewport.dart';
+
 void main() {
   final product = Product(
     id: 7,
@@ -17,6 +19,7 @@ void main() {
   testWidgets('shows latest shelf, pack, and normalized unit price', (
     tester,
   ) async {
+    useCompactViewport(tester);
     final latest = PriceReport(
       id: 2,
       productId: product.id,
@@ -51,6 +54,7 @@ void main() {
   testWidgets('shows shrinkflation context for historical price records', (
     tester,
   ) async {
+    useCompactViewport(tester);
     final previous = PriceReport(
       id: 1,
       productId: product.id,
@@ -91,6 +95,7 @@ void main() {
   testWidgets('compares latest prices for the same product across stores', (
     tester,
   ) async {
+    useCompactViewport(tester);
     final currentStoreReport = PriceReport(
       productId: product.id,
       storeId: 3,

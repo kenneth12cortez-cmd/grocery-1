@@ -374,6 +374,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 Flexible(
                   child: Text(
                     item.storeName,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.grey),
                   ),

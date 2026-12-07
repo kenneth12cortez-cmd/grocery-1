@@ -113,7 +113,13 @@ class AppEntityCard extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: trailing!,
+          ),
+        ],
       ],
     );
     final cardContent = Column(

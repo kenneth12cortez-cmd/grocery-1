@@ -67,6 +67,7 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int?>(
+                  isExpanded: true,
                   initialValue:
                       stores.any((store) => store.id == selectedStoreId)
                       ? selectedStoreId
@@ -82,19 +83,23 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                       .map(
                         (store) => DropdownMenuItem<int?>(
                           value: store.id,
-                          child: Row(
-                            children: [
-                              Text(store.displayEmoji),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 180,
-                                child: Text(
-                                  store.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width - 40,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(store.displayEmoji),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    store.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       )
@@ -181,6 +186,7 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: measurement,
                         decoration: const InputDecoration(
                           labelText: 'Measurement',
@@ -207,14 +213,15 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   ],
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowAlignment: OverflowBarAlignment.end,
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(sheetContext),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: () {
                         if (!formKey.currentState!.validate()) return;

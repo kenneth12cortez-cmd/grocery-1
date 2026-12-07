@@ -6,10 +6,13 @@ import 'package:flutter_application_1/features/stores/data/models/store_model.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../compact_viewport.dart';
+
 void main() {
   testWidgets('shows empty price states and em dashes with zero records', (
     tester,
   ) async {
+    useCompactViewport(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: ProductDetailsPage(

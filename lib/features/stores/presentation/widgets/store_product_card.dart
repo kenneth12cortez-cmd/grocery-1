@@ -147,20 +147,28 @@ class StoreProductCard extends StatelessWidget {
                   ),
                 ),
                 if (latestUnitPrice != null)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Unit price',
-                        style: TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${Formatters.currency(latestUnitPrice)}'
-                        ' / ${latestCalculation.displayUnitLabel}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Unit price',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.grey, fontSize: 12),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${Formatters.currency(latestUnitPrice)}'
+                          ' / ${latestCalculation.displayUnitLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
                   ),
                 if (onEditEntry != null && onDeleteEntry != null)
                   PopupMenuButton<String>(
@@ -255,15 +263,30 @@ class StoreProductCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   report.store?.name ?? storeNameForId(report.storeId),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(Formatters.currency(report.price)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  Formatters.currency(report.price),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
               if (unitPrice != null) ...[
                 const SizedBox(width: 8),
-                Text(
-                  '${Formatters.currency(unitPrice)}'
-                  ' / ${calculation.displayUnitLabel}',
-                  style: const TextStyle(color: Colors.grey),
+                Flexible(
+                  child: Text(
+                    '${Formatters.currency(unitPrice)}'
+                    ' / ${calculation.displayUnitLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: Colors.grey),
+                  ),
                 ),
               ],
             ],

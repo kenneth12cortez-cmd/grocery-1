@@ -128,15 +128,7 @@ class UnitCalculatorCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('Per item')),
-          ButtonSegment(value: true, label: Text('Whole pack total')),
-        ],
-        selected: {totalPackMode},
-        onSelectionChanged: (selection) =>
-            onTotalPackModeChanged(selection.first),
-      ),
+      _packModeSelector(),
       const SizedBox(height: 12),
       TextFormField(
         key: ValueKey('calculator-price-$inputRevision'),
@@ -196,6 +188,7 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         key: ValueKey('calculator-unit-$measurement'),
         initialValue: measurement,
         decoration: const InputDecoration(
@@ -270,15 +263,7 @@ class UnitCalculatorCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('Per item')),
-          ButtonSegment(value: true, label: Text('Whole pack total')),
-        ],
-        selected: {totalPackMode},
-        onSelectionChanged: (selection) =>
-            onTotalPackModeChanged(selection.first),
-      ),
+      _packModeSelector(),
       const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,6 +304,7 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: measurement,
         decoration: const InputDecoration(
           labelText: 'Unit',
@@ -378,6 +364,41 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
     ];
   }
+
+  Widget _packModeSelector() => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 340) {
+        return DropdownButtonFormField<bool>(
+          isExpanded: true,
+          initialValue: totalPackMode,
+          decoration: const InputDecoration(
+            labelText: 'Price mode',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          items: const [
+            DropdownMenuItem(value: false, child: Text('Per item')),
+            DropdownMenuItem(value: true, child: Text('Whole pack total')),
+          ],
+          onChanged: (value) {
+            if (value != null) onTotalPackModeChanged(value);
+          },
+        );
+      }
+
+      return SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Per item')),
+          ButtonSegment(value: true, label: Text('Whole pack total')),
+        ],
+        selected: {totalPackMode},
+        onSelectionChanged: (selection) =>
+            onTotalPackModeChanged(selection.first),
+      );
+    },
+  );
 
   String _equationSummary() {
     final count = int.tryParse(itemCountText.trim()) ?? 0;

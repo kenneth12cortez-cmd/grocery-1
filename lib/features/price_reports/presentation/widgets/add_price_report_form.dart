@@ -38,6 +38,7 @@ class AddPriceReportForm extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DropdownButtonFormField<int?>(
+            isExpanded: true,
             key: ValueKey(
               'product-${controller.products.length}-$currentProductId',
             ),
@@ -57,21 +58,25 @@ class AddPriceReportForm extends StatelessWidget {
               ...controller.products.map(
                 (product) => DropdownMenuItem<int?>(
                   value: product.id,
-                  child: Row(
-                    children: [
-                      Text(product.displayEmoji),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 220,
-                        child: Text(
-                          product.brand == null || product.brand!.isEmpty
-                              ? product.name
-                              : '${product.name} (${product.brand})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width - 40,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(product.displayEmoji),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            product.brand == null || product.brand!.isEmpty
+                                ? product.name
+                                : '${product.name} (${product.brand})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -117,6 +122,7 @@ class AddPriceReportForm extends StatelessWidget {
             const SizedBox(height: 12),
             if (controller.categories.isNotEmpty)
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 key: ValueKey(
                   'category-${controller.categories.length}-${controller.selectedCategoryId}',
                 ),
@@ -152,6 +158,7 @@ class AddPriceReportForm extends StatelessWidget {
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
+                  isExpanded: true,
                   key: ValueKey(
                     'store-${controller.stores.length}-$currentStoreId',
                   ),
@@ -167,19 +174,23 @@ class AddPriceReportForm extends StatelessWidget {
                       .map(
                         (store) => DropdownMenuItem<int>(
                           value: store.id,
-                          child: Row(
-                            children: [
-                              Text(store.displayEmoji),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 180,
-                                child: Text(
-                                  store.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width - 40,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(store.displayEmoji),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    store.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       )
