@@ -151,7 +151,10 @@ class _PasswordRecoveryDialogState extends State<_PasswordRecoveryDialog> {
                 validator: Validators.password,
                 decoration: InputDecoration(
                   labelText: 'New password',
-                  border: const OutlineInputBorder(),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    borderSide: BorderSide.none,
+                  ),
                   suffixIcon: IconButton(
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
@@ -171,7 +174,10 @@ class _PasswordRecoveryDialogState extends State<_PasswordRecoveryDialog> {
                     Validators.confirmPassword(value, _passwordController.text),
                 decoration: InputDecoration(
                   labelText: 'Confirm new password',
-                  border: const OutlineInputBorder(),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    borderSide: BorderSide.none,
+                  ),
                   suffixIcon: IconButton(
                     onPressed: () => setState(
                       () => _obscureConfirmation = !_obscureConfirmation,

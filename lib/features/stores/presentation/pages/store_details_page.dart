@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
 import '../../../price_reports/presentation/widgets/price_entry_actions.dart';
 import '../../../price_reports/data/models/price_report_model.dart';
@@ -272,7 +273,7 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
     }
 
     final productList = ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         const Text(
           'Select a product to submit its price.',
@@ -319,7 +320,6 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AppBar(
           title: Row(
             children: [
@@ -337,15 +337,7 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
               ),
             ],
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
           actions: [
-            TextButton.icon(
-              onPressed: () => openPriceReport(),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Price Entry'),
-            ),
             PopupMenuButton<String>(
               tooltip: 'Store options',
               onSelected: (value) {
@@ -359,6 +351,10 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
             ),
           ],
         ),
+        floatingActionButton: AppPrimaryFab(
+          label: 'Log Price',
+          onPressed: () => openPriceReport(),
+        ),
         body: Column(
           children: [
             Padding(
@@ -368,10 +364,8 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
                 decoration: InputDecoration(
                   hintText: 'Search products or brands...',
                   prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
                     borderSide: BorderSide.none,
                   ),
                 ),

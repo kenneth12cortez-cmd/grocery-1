@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
 
@@ -24,57 +25,29 @@ class StoreListItem extends StatelessWidget {
         ? 'No prices recorded yet'
         : 'Latest price logged ${_formatDate(summary.latestLoggedAt!)}';
 
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: Color(0xFFE8F6EB),
-                child: Text(
-                  store.displayEmoji,
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      store.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${summary.trackedProductCount} '
-                      '${summary.trackedProductCount == 1 ? 'product' : 'products'} '
-                      'tracked · $summaryLabel',
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
-            ],
+    return AppEntityCard(
+      emoji: store.displayEmoji,
+      title: store.name,
+      subtitle: summaryLabel,
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            '${summary.trackedProductCount}',
+            style: const TextStyle(
+              color: Color(0xFF047857),
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
+          Text(
+            summary.trackedProductCount == 1 ? 'product' : 'products',
+            style: const TextStyle(color: Color(0xFF53645A), fontSize: 12),
+          ),
+        ],
       ),
     );
   }

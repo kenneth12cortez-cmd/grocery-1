@@ -34,6 +34,8 @@ class PriceReportItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   Formatters.currency(report.price),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF38A653),
                     fontSize: 18,
@@ -41,9 +43,14 @@ class PriceReportItem extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                report.date,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              Flexible(
+                child: Text(
+                  report.date,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
               ),
               if (onEditEntry != null && onDeleteEntry != null)
                 PopupMenuButton<String>(
@@ -61,7 +68,7 @@ class PriceReportItem extends StatelessWidget {
           ),
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(notes, style: const TextStyle(fontSize: 13)),
+            Text(notes, style: const TextStyle(fontSize: 14)),
           ],
         ],
       ),

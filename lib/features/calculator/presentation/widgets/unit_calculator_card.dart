@@ -88,7 +88,7 @@ class UnitCalculatorCard extends StatelessWidget {
     return [
       DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF172321),
+          color: const Color(0xFFE6F7EF),
           borderRadius: BorderRadius.circular(12),
         ),
         child: SizedBox(
@@ -107,7 +107,7 @@ class UnitCalculatorCard extends StatelessWidget {
                             ? '100ml'
                             : 'unit'}',
                   style: const TextStyle(
-                    color: Color(0xFFF1FAF3),
+                    color: Color(0xFF047857),
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
@@ -118,8 +118,8 @@ class UnitCalculatorCard extends StatelessWidget {
                       ? _calculatorSubtitle(unitPrice)
                       : 'Enter details & tap Calculate',
                   style: const TextStyle(
-                    color: Color(0xFFB9CBC4),
-                    fontSize: 13,
+                    color: Color(0xFF53645A),
+                    fontSize: 14,
                   ),
                 ),
               ],
@@ -128,15 +128,7 @@ class UnitCalculatorCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('Per item')),
-          ButtonSegment(value: true, label: Text('Whole pack total')),
-        ],
-        selected: {totalPackMode},
-        onSelectionChanged: (selection) =>
-            onTotalPackModeChanged(selection.first),
-      ),
+      _packModeSelector(),
       const SizedBox(height: 12),
       TextFormField(
         key: ValueKey('calculator-price-$inputRevision'),
@@ -146,7 +138,10 @@ class UnitCalculatorCard extends StatelessWidget {
         decoration: InputDecoration(
           labelText: 'Price',
           prefixText: '₱ ',
-          border: const OutlineInputBorder(),
+          border: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide.none,
+          ),
           errorText: priceError,
         ),
       ),
@@ -162,7 +157,10 @@ class UnitCalculatorCard extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Count / Pieces',
-                border: const OutlineInputBorder(),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
                 errorText: itemCountError,
               ),
             ),
@@ -178,7 +176,10 @@ class UnitCalculatorCard extends StatelessWidget {
               ),
               decoration: InputDecoration(
                 labelText: 'Size',
-                border: const OutlineInputBorder(),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
                 errorText: sizeError,
               ),
             ),
@@ -187,11 +188,15 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         key: ValueKey('calculator-unit-$measurement'),
         initialValue: measurement,
         decoration: const InputDecoration(
           labelText: 'Unit',
-          border: OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide.none,
+          ),
         ),
         items: const [
           DropdownMenuItem(value: 'g', child: Text('g')),
@@ -215,7 +220,10 @@ class UnitCalculatorCard extends StatelessWidget {
         decoration: const InputDecoration(
           labelText: 'Label / Brand note (optional)',
           hintText: 'e.g., Brand A',
-          border: OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
       const SizedBox(height: 16),
@@ -248,19 +256,14 @@ class UnitCalculatorCard extends StatelessWidget {
         decoration: const InputDecoration(
           labelText: 'Price',
           prefixText: '₱ ',
-          border: OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
       const SizedBox(height: 12),
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('Per item')),
-          ButtonSegment(value: true, label: Text('Whole pack total')),
-        ],
-        selected: {totalPackMode},
-        onSelectionChanged: (selection) =>
-            onTotalPackModeChanged(selection.first),
-      ),
+      _packModeSelector(),
       const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,7 +276,10 @@ class UnitCalculatorCard extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: 'Count / Pieces',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -287,7 +293,10 @@ class UnitCalculatorCard extends StatelessWidget {
               ),
               decoration: InputDecoration(
                 labelText: 'Size',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -295,10 +304,14 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: measurement,
         decoration: const InputDecoration(
           labelText: 'Unit',
-          border: OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide.none,
+          ),
         ),
         items: const [
           DropdownMenuItem(value: 'g', child: Text('g')),
@@ -351,6 +364,41 @@ class UnitCalculatorCard extends StatelessWidget {
       ),
     ];
   }
+
+  Widget _packModeSelector() => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 340) {
+        return DropdownButtonFormField<bool>(
+          isExpanded: true,
+          initialValue: totalPackMode,
+          decoration: const InputDecoration(
+            labelText: 'Price mode',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          items: const [
+            DropdownMenuItem(value: false, child: Text('Per item')),
+            DropdownMenuItem(value: true, child: Text('Whole pack total')),
+          ],
+          onChanged: (value) {
+            if (value != null) onTotalPackModeChanged(value);
+          },
+        );
+      }
+
+      return SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Per item')),
+          ButtonSegment(value: true, label: Text('Whole pack total')),
+        ],
+        selected: {totalPackMode},
+        onSelectionChanged: (selection) =>
+            onTotalPackModeChanged(selection.first),
+      );
+    },
+  );
 
   String _equationSummary() {
     final count = int.tryParse(itemCountText.trim()) ?? 0;

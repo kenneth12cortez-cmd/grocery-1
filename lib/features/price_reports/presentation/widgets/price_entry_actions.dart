@@ -47,6 +47,7 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setState) => Padding(
         padding: EdgeInsets.only(
@@ -66,31 +67,39 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int?>(
+                  isExpanded: true,
                   initialValue:
                       stores.any((store) => store.id == selectedStoreId)
                       ? selectedStoreId
                       : null,
                   decoration: const InputDecoration(
                     labelText: 'Store',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   items: stores
                       .map(
                         (store) => DropdownMenuItem<int?>(
                           value: store.id,
-                          child: Row(
-                            children: [
-                              Text(store.displayEmoji),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 180,
-                                child: Text(
-                                  store.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width - 40,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(store.displayEmoji),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    store.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       )
@@ -112,7 +121,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   decoration: const InputDecoration(
                     labelText: 'Price',
                     prefixText: '₱ ',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   validator: (value) {
                     final price = double.tryParse(value?.trim() ?? '');
@@ -130,7 +142,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Item Count',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   validator: (value) {
                     final itemCount = int.tryParse(value?.trim() ?? '');
@@ -154,7 +169,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                         ),
                         decoration: const InputDecoration(
                           labelText: 'Size per Item',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                         validator: (value) {
                           final size = double.tryParse(value?.trim() ?? '');
@@ -168,10 +186,14 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: measurement,
                         decoration: const InputDecoration(
                           labelText: 'Measurement',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                         items: measurements
                             .map(
@@ -191,14 +213,15 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   ],
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowAlignment: OverflowBarAlignment.end,
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(sheetContext),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: () {
                         if (!formKey.currentState!.validate()) return;

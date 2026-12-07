@@ -65,11 +65,17 @@ class EmojiPickerField extends StatelessWidget {
           child: Text(selectedEmoji, style: const TextStyle(fontSize: 24)),
         ),
         const SizedBox(width: 8),
-        TextButton.icon(
-          onPressed: () => _openPicker(context),
-          icon: const Icon(Icons.edit_outlined, size: 17),
-          label: const Text('Change icon'),
-          style: TextButton.styleFrom(foregroundColor: Color(0xFF38A653)),
+        Expanded(
+          child: TextButton.icon(
+            onPressed: () => _openPicker(context),
+            icon: const Icon(Icons.edit_outlined, size: 17),
+            label: const Text(
+              'Change icon',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            style: TextButton.styleFrom(foregroundColor: Color(0xFF38A653)),
+          ),
         ),
       ],
     );
@@ -80,6 +86,7 @@ class EmojiPickerField extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (sheetContext) => _EmojiPickerSheet(
         emojis: kind == EmojiPickerKind.product ? _productEmojis : _storeEmojis,
         currentValue: value,
@@ -174,18 +181,23 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
             decoration: const InputDecoration(
               labelText: 'Custom emoji',
               hintText: 'Type one emoji',
-              border: OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderSide: BorderSide.none,
+              ),
               isDense: true,
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            spacing: 8,
+            overflowAlignment: OverflowBarAlignment.end,
             children: [
               TextButton(
                 onPressed: () => Navigator.pop(context, ''),
                 child: const Text('Reset to default'),
               ),
-              const Spacer(),
               FilledButton(
                 onPressed: _customEmojiController.text.characters.isEmpty
                     ? null

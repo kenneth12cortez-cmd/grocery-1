@@ -84,7 +84,6 @@ class _LoginPageState extends State<LoginPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -146,7 +145,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: ElevatedButton(
                       onPressed: controller.isLoading ? null : login,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF79CE8D),
+                        backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -174,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                           },
                     child: const Text(
                       'Don\'t have an account? Register',
-                      style: TextStyle(color: Color(0xFF4D9F62)),
+                      style: TextStyle(color: Color(0xFF059669)),
                     ),
                   ),
                 ],
@@ -246,7 +245,10 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                 validator: Validators.email,
                 decoration: const InputDecoration(
                   labelText: 'Email',
-                  border: OutlineInputBorder(),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
               if (_errorMessage != null) ...[

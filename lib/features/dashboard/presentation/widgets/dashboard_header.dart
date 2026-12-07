@@ -19,14 +19,19 @@ class DashboardHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          brandName,
-          style: const TextStyle(
-            color: Color(0xFF58B86B),
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+        Expanded(
+          child: Text(
+            brandName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF059669),
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
+        const SizedBox(width: 12),
         InkWell(
           onTap: onProfileTap,
           customBorder: const CircleBorder(),

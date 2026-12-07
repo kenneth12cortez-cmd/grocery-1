@@ -119,16 +119,12 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AppBar(
           title: Text(
             widget.existingEntry == null
                 ? 'Add Price Entry'
                 : 'Edit Price Entry',
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
         ),
         body: AddPriceReportForm(
           controller: controller,

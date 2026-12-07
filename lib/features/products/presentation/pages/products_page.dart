@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
 import '../../../stores/data/models/product_model.dart';
@@ -119,16 +120,7 @@ class _ProductsPageState extends State<ProductsPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: const Text(
-            'Products',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: const Text('Products')),
         body: Column(
           children: [
             Padding(
@@ -138,10 +130,8 @@ class _ProductsPageState extends State<ProductsPage> {
                 decoration: InputDecoration(
                   hintText: 'Search products, brands, or categories...',
                   prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -162,10 +152,9 @@ class _ProductsPageState extends State<ProductsPage> {
             Expanded(child: _buildContent()),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppPrimaryFab(
           onPressed: _logPrice,
-          icon: const Icon(Icons.add),
-          label: const Text('Log Price'),
+          label: 'Log Price',
         ),
       ),
     );
@@ -194,151 +183,81 @@ class _ProductSummaryCard extends StatelessWidget {
       if (category != 'Uncategorized') category,
     ];
     final unitPrice = bestPrice?.calculation.displayUnitPrice;
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: Color(0xFFE8F6EB),
-                    child: Text(
-                      product.displayEmoji,
-                      style: const TextStyle(fontSize: 24),
-                    ),
+    return AppEntityCard(
+      emoji: product.displayEmoji,
+      title: product.name,
+      subtitle: metadata.join(' · '),
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      trailing: unitPrice == null
+          ? const Icon(Icons.chevron_right, color: Colors.grey)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text(
+                  'Lowest unit price',
+                  style: TextStyle(
+                    color: Color(0xFF53645A),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (metadata.isNotEmpty)
-                          Text(
-                            metadata.join(' · '),
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 13,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, color: Colors.grey),
-                ],
-              ),
-              const Divider(height: 24),
-              if (bestPrice == null)
-                Text(
-                  summary.hasActivePrices
-                      ? 'Unit price unavailable'
-                      : summary.priceStatusLabel,
-                  style: const TextStyle(color: Colors.grey),
-                )
-              else ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Lowest unit price',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            unitPrice == null
-                                ? 'Unit price unavailable'
-                                : '${Formatters.currency(unitPrice)} / '
-                                      '${bestPrice.calculation.displayUnitLabel}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: Color(0xFF258642),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      bestPrice.storeName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
                 ),
-                const SizedBox(height: 6),
                 Text(
-                  '${Formatters.currency(bestPrice.report.price)} • '
-                  '${bestPrice.packBreakdown}',
-                  style: const TextStyle(color: Colors.black87),
+                  '${Formatters.currency(unitPrice)} / '
+                  '${bestPrice!.calculation.displayUnitLabel}',
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    color: Color(0xFF047857),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    summary.trackedStoresLabel,
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
-                  ),
-                  if (summary.storeCount >= 2 &&
-                      summary.savingsVsHighestPercent != null)
-                    Text(
+            ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (bestPrice == null)
+            Text(
+              summary.hasActivePrices
+                  ? 'Unit price unavailable'
+                  : summary.priceStatusLabel,
+              style: const TextStyle(color: Colors.grey),
+            )
+          else ...[
+            Text(
+              '${Formatters.currency(bestPrice.report.price)} · '
+              '${bestPrice.packBreakdown} · ${bestPrice.storeName}',
+              style: const TextStyle(color: Colors.black87, fontSize: 14),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                summary.trackedStoresLabel,
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+              if (summary.storeCount >= 2 &&
+                  summary.savingsVsHighestPercent != null)
+                AppStatusPill(
+                  label:
                       'Save up to '
                       '${summary.savingsVsHighestPercent!.toStringAsFixed(0)}% '
                       'vs. highest',
-                      style: const TextStyle(
-                        color: Color(0xFF258642),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (summary.shrinkflationDetected)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3DC),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'Shrinkflation detected',
-                        style: TextStyle(
-                          color: Color(0xFF9A5A00),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              if (summary.shrinkflationDetected)
+                const AppStatusPill(
+                  label: 'Shrinkflation detected',
+                  tone: AppStatusTone.warning,
+                ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -7,10 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../compact_viewport.dart';
+
 void main() {
   testWidgets('renders null-emoji product and store rows and opens picker', (
     tester,
   ) async {
+    useCompactViewport(tester);
     final controller = _controller();
     controller.products.add(
       Product(

@@ -7,10 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../compact_viewport.dart';
+
 void main() {
   testWidgets('shows identity, activity counts, and account standards', (
     tester,
   ) async {
+    useCompactViewport(tester);
     await tester.pumpWidget(_profileApp());
     await tester.pumpAndSettle();
 
@@ -32,6 +35,7 @@ void main() {
   });
 
   testWidgets('updates the username from the edit sheet', (tester) async {
+    useCompactViewport(tester);
     final profileRepository = _FakeProfileRepository();
     await tester.pumpWidget(_profileApp(profileRepository: profileRepository));
     await tester.pumpAndSettle();
