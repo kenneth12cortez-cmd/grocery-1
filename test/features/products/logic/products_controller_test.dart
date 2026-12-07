@@ -50,12 +50,14 @@ void main() {
         name: 'Updated Rice',
         brand: 'New Brand',
         categoryId: 2,
+        emoji: '🍚',
       ),
       isTrue,
     );
     expect(controller.product.name, 'Updated Rice');
     expect(controller.product.brand, 'New Brand');
     expect(controller.product.categoryId, 2);
+    expect(controller.product.emoji, '🍚');
   });
 
   test('editing a price entry recalculates pack size and ranking', () async {
@@ -324,6 +326,7 @@ class _FakeProductsRepository extends ProductsRepository {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) async => Product(
     id: productId,
     name: name,
@@ -331,6 +334,7 @@ class _FakeProductsRepository extends ProductsRepository {
     categoryId: categoryId,
     ownerId: 'owner',
     createdAt: DateTime(2026),
+    emoji: emoji,
   );
 }
 

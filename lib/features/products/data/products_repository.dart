@@ -47,11 +47,13 @@ class ProductsRepository {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) => _priceReportRepository.updateProduct(
     productId: productId,
     name: name,
     brand: brand,
     categoryId: categoryId,
+    emoji: emoji,
   );
 
   Future<int> countProductPriceRecords(int productId) =>

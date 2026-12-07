@@ -78,9 +78,17 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                       .map(
                         (store) => DropdownMenuItem<int?>(
                           value: store.id,
-                          child: Text(
-                            store.name,
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              Text(store.displayEmoji),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  store.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )

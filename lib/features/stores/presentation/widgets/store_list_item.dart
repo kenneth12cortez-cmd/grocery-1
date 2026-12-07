@@ -39,9 +39,12 @@ class StoreListItem extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: Color(0xFFE8F6EB),
-                child: Icon(Icons.store_outlined, color: Color(0xFF38A653)),
+                child: Text(
+                  store.displayEmoji,
+                  style: const TextStyle(fontSize: 24),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

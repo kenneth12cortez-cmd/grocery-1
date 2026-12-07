@@ -97,8 +97,7 @@ class _ProductsPageState extends State<ProductsPage> {
             itemBuilder: (context, index) {
               final product = controller.filteredProducts[index];
               return _ProductSummaryCard(
-                productName: product.name,
-                brand: product.brand,
+                product: product,
                 category: controller.categoryNameForProduct(product),
                 summary: controller.summaryForProduct(product),
                 onTap: () => _openDetails(product),
@@ -174,15 +173,13 @@ class _ProductsPageState extends State<ProductsPage> {
 }
 
 class _ProductSummaryCard extends StatelessWidget {
-  final String productName;
-  final String? brand;
+  final Product product;
   final String category;
   final ProductSummary summary;
   final VoidCallback onTap;
 
   const _ProductSummaryCard({
-    required this.productName,
-    required this.brand,
+    required this.product,
     required this.category,
     required this.summary,
     required this.onTap,
@@ -192,7 +189,8 @@ class _ProductSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bestPrice = summary.bestPrice;
     final metadata = [
-      if (brand != null && brand!.trim().isNotEmpty) brand!.trim(),
+      if (product.brand != null && product.brand!.trim().isNotEmpty)
+        product.brand!.trim(),
       if (category != 'Uncategorized') category,
     ];
     final unitPrice = bestPrice?.calculation.displayUnitPrice;
@@ -214,11 +212,11 @@ class _ProductSummaryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     backgroundColor: Color(0xFFE8F6EB),
-                    child: Icon(
-                      Icons.shopping_basket_outlined,
-                      color: Color(0xFF38A653),
+                    child: Text(
+                      product.displayEmoji,
+                      style: const TextStyle(fontSize: 24),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -227,7 +225,7 @@ class _ProductSummaryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          productName,
+                          product.name,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

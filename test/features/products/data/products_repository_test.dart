@@ -16,15 +16,18 @@ void main() {
       name: 'Updated Rice',
       brand: 'New Brand',
       categoryId: 4,
+      emoji: '🍚',
     );
 
     expect(updated.name, 'Updated Rice');
     expect(updated.brand, 'New Brand');
     expect(updated.categoryId, 4);
+    expect(updated.emoji, '🍚');
     expect(priceRepository.updatedProductId, 7);
     expect(priceRepository.updatedName, 'Updated Rice');
     expect(priceRepository.updatedBrand, 'New Brand');
     expect(priceRepository.updatedCategoryId, 4);
+    expect(priceRepository.updatedEmoji, '🍚');
   });
 
   test(
@@ -65,6 +68,7 @@ class _TrackingPriceReportRepository extends PriceReportRepository {
   String? updatedName;
   String? updatedBrand;
   int? updatedCategoryId;
+  String? updatedEmoji;
   bool failPriceRecordDeletion = false;
   final List<String> deletionOrder = [];
 
@@ -74,11 +78,13 @@ class _TrackingPriceReportRepository extends PriceReportRepository {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) async {
     updatedProductId = productId;
     updatedName = name;
     updatedBrand = brand;
     updatedCategoryId = categoryId;
+    updatedEmoji = emoji;
     return Product(
       id: productId,
       name: name,
@@ -86,6 +92,7 @@ class _TrackingPriceReportRepository extends PriceReportRepository {
       categoryId: categoryId,
       ownerId: 'owner',
       createdAt: DateTime(2026),
+      emoji: emoji,
     );
   }
 

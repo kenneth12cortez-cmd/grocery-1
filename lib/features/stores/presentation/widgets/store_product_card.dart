@@ -121,9 +121,12 @@ class StoreProductCard extends StatelessWidget {
           children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const CircleAvatar(
+              leading: CircleAvatar(
                 backgroundColor: Color(0xFFE8F6EB),
-                child: Icon(Icons.shopping_basket, color: Color(0xFF38A653)),
+                child: Text(
+                  product.displayEmoji,
+                  style: const TextStyle(fontSize: 24),
+                ),
               ),
               title: Text(
                 product.name,
@@ -194,10 +197,7 @@ class StoreProductCard extends StatelessWidget {
                         }
                       },
                       itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit Entry'),
-                        ),
+                        PopupMenuItem(value: 'edit', child: Text('Edit Entry')),
                         PopupMenuItem(
                           value: 'delete',
                           child: Text('Delete Entry'),

@@ -1,16 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/emoji_picker_field.dart';
 import '../../../stores/data/models/product_model.dart';
 
 class ProductFormValues {
   final String name;
   final String? brand;
   final int? categoryId;
+  final String? emoji;
 
   const ProductFormValues({
     required this.name,
     required this.brand,
     required this.categoryId,
+    required this.emoji,
   });
 }
 
@@ -33,12 +36,14 @@ class _EditProductDialogState extends State<EditProductDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _brandController;
   int? _selectedCategoryId;
+  String? _selectedEmoji;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.product.name);
     _brandController = TextEditingController(text: widget.product.brand ?? '');
+    _selectedEmoji = widget.product.emoji;
     _selectedCategoryId =
         widget.categories.any(
           (category) => category.id == widget.product.categoryId,
@@ -63,6 +68,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
         name: _nameController.text.trim(),
         brand: optionalValue(_brandController.text),
         categoryId: _selectedCategoryId,
+        emoji: _selectedEmoji,
       ),
     );
   }
@@ -76,6 +82,13 @@ class _EditProductDialogState extends State<EditProductDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            EmojiPickerField(
+              value: _selectedEmoji,
+              defaultEmoji: '🛒',
+              kind: EmojiPickerKind.product,
+              onChanged: (value) => setState(() => _selectedEmoji = value),
+            ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _nameController,
               autofocus: false,

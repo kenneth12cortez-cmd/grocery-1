@@ -174,7 +174,7 @@ class StoresController extends ChangeNotifier {
         .toList(growable: false);
   }
 
-  Future<bool> addStore(String name) async {
+  Future<bool> addStore(String name, {String? emoji}) async {
     if (name.trim().isEmpty) {
       error = 'Store name cannot be empty.';
       notifyListeners();
@@ -186,7 +186,7 @@ class StoresController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final store = await _repository.createStore(name.trim());
+      final store = await _repository.createStore(name.trim(), emoji: emoji);
       stores = [...stores, store]
         ..sort((first, second) => first.id.compareTo(second.id));
       return true;
@@ -199,7 +199,11 @@ class StoresController extends ChangeNotifier {
     }
   }
 
-  Future<bool> updateStore(int storeId, {required String name}) async {
+  Future<bool> updateStore(
+    int storeId, {
+    required String name,
+    String? emoji,
+  }) async {
     if (name.trim().isEmpty) {
       error = 'Store name cannot be empty.';
       notifyListeners();
@@ -211,7 +215,11 @@ class StoresController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final updated = await _repository.updateStore(storeId, name: name);
+      final updated = await _repository.updateStore(
+        storeId,
+        name: name,
+        emoji: emoji,
+      );
       stores = [
         for (final store in stores)
           if (store.id == storeId) updated else store,

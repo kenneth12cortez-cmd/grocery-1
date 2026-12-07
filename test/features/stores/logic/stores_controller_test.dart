@@ -68,7 +68,10 @@ void main() {
     addTearDown(controller.dispose);
     await controller.loadStores();
 
-    expect(await controller.updateStore(12, name: 'New Market'), isTrue);
+    expect(
+      await controller.updateStore(12, name: 'New Market', emoji: '🏬'),
+      isTrue,
+    );
     expect(controller.stores.single.name, 'New Market');
 
     expect(await controller.priceRecordCount(12), 3);
@@ -99,7 +102,7 @@ class _FakeStoreRepository extends StoreRepository {
   Future<int> countPriceRecords(int storeId) async => 3;
 
   @override
-  Future<Store> createStore(String name) async {
+  Future<Store> createStore(String name, {String? emoji}) async {
     createCalls++;
     createdName = name;
     if (createError case final error?) throw error;
@@ -108,15 +111,21 @@ class _FakeStoreRepository extends StoreRepository {
       name: name,
       ownerId: 'owner',
       createdAt: DateTime(2026),
+      emoji: emoji,
     );
   }
 
   @override
-  Future<Store> updateStore(int storeId, {required String name}) async => Store(
+  Future<Store> updateStore(
+    int storeId, {
+    required String name,
+    String? emoji,
+  }) async => Store(
     id: storeId,
     name: name,
     ownerId: 'owner',
     createdAt: DateTime(2026),
+    emoji: emoji,
   );
 
   @override

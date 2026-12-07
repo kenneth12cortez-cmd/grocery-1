@@ -95,13 +95,13 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
   }
 
   Future<void> _addStore() async {
-    final name = await showDialog<String>(
+    final values = await showDialog<StoreFormValues>(
       context: context,
       builder: (context) => const AddStoreDialog(),
     );
-    if (name == null || !mounted) return;
+    if (values == null || !mounted) return;
 
-    await controller.createStore(name);
+    await controller.createStore(values.name, emoji: values.emoji);
     if (!mounted) return;
     final message = controller.message;
     if (message != null) {
