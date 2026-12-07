@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../../core/widgets/emoji_picker_field.dart';
 import '../../../calculator/presentation/widgets/unit_calculator_card.dart';
 import '../../logic/add_price_report_controller.dart';
@@ -43,7 +44,10 @@ class AddPriceReportForm extends StatelessWidget {
             initialValue: currentProductId,
             decoration: const InputDecoration(
               labelText: 'Product',
-              border: OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderSide: BorderSide.none,
+              ),
             ),
             items: [
               const DropdownMenuItem<int?>(
@@ -83,7 +87,10 @@ class AddPriceReportForm extends StatelessWidget {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Product name',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -101,7 +108,10 @@ class AddPriceReportForm extends StatelessWidget {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Brand (optional)',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -119,7 +129,10 @@ class AddPriceReportForm extends StatelessWidget {
                     : null,
                 decoration: const InputDecoration(
                   labelText: 'Product category',
-                  border: OutlineInputBorder(),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
                 items: controller.categories
                     .map(
@@ -145,7 +158,10 @@ class AddPriceReportForm extends StatelessWidget {
                   initialValue: currentStoreId,
                   decoration: const InputDecoration(
                     labelText: 'Store',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   items: controller.stores
                       .map(
@@ -172,10 +188,9 @@ class AddPriceReportForm extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton.icon(
+              AppPrimaryAction(
                 onPressed: controller.isCreatingStore ? null : onAddStore,
-                icon: const Icon(Icons.add),
-                label: const Text('Add'),
+                label: 'Add',
               ),
             ],
           ),
@@ -235,7 +250,10 @@ class AddPriceReportForm extends StatelessWidget {
             decoration: const InputDecoration(
               labelText: 'Notes (optional)',
               hintText: 'Add additional information...',
-              border: OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -244,7 +262,7 @@ class AddPriceReportForm extends StatelessWidget {
             child: ElevatedButton(
               onPressed: controller.isSubmitting ? null : onSubmit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF58B86B),
+                backgroundColor: const Color(0xFF10B981),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 15),
               ),

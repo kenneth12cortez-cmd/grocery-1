@@ -22,7 +22,7 @@ class DashboardHeader extends StatelessWidget {
         Text(
           brandName,
           style: const TextStyle(
-            color: Color(0xFF58B86B),
+            color: Color(0xFF059669),
             fontSize: 24,
             fontWeight: FontWeight.bold,
           ),

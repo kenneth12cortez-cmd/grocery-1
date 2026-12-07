@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../price_reports/data/models/price_report_model.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
@@ -235,7 +236,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       onRefresh: controller.loadDetails,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
           if (controller.error != null)
             MaterialBanner(
@@ -282,42 +283,33 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final spread = metrics.maxSpreadPercent;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _MetricTile(
-              label: 'Lowest Current',
-              value: lowestPrice == null || unitLabel == null
-                  ? '—'
-                  : '${Formatters.currency(lowestPrice)} / $unitLabel',
-              detail: lowest?.storeName ?? '',
-            ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppMetricStrip(
+        metrics: [
+          AppMetric(
+            label: 'Lowest Current',
+            value: lowestPrice == null || unitLabel == null
+                ? '—'
+                : '${Formatters.currency(lowestPrice)} / $unitLabel',
+            detail: lowest?.storeName,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _MetricTile(
-              label: 'Store Average',
-              value: average == null || unitLabel == null
-                  ? '—'
-                  : '${Formatters.currency(average)} / $unitLabel',
-              detail: metrics.storeCount == 1 ? '1 store' : '',
-            ),
+          AppMetric(
+            label: 'Store Average',
+            value: average == null || unitLabel == null
+                ? '—'
+                : '${Formatters.currency(average)} / $unitLabel',
+            detail: metrics.storeCount == 1 ? '1 store' : null,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _MetricTile(
-              label: 'Max Spread',
-              value: metrics.storeCount == 0
-                  ? '—'
-                  : metrics.storeCount == 1
-                  ? 'Single store'
-                  : spread == null
-                  ? '—'
-                  : '${spread.toStringAsFixed(1)}%',
-              detail: metrics.storeCount == 1 ? '' : 'vs. lowest',
-            ),
+          AppMetric(
+            label: 'Max Spread',
+            value: metrics.storeCount == 0
+                ? '—'
+                : metrics.storeCount == 1
+                ? 'Single store'
+                : spread == null
+                ? '—'
+                : '${spread.toStringAsFixed(1)}%',
+            detail: metrics.storeCount == 1 ? null : 'vs. lowest',
           ),
         ],
       ),
@@ -326,60 +318,34 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
   Widget _comparisonCard(ProductStoreComparison item) {
     final unitPrice = item.calculation.displayUnitPrice;
-    return Card(
-      color: item.isBestValue ? const Color(0xFFF1FAF3) : Colors.white,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: item.isBestValue
-              ? const Color(0xFF8ACD98)
-              : const Color(0xFFE8E8E8),
+    return AppEntityCard(
+      emoji: item.report.store?.displayEmoji ?? '🏪',
+      title: item.storeName,
+      subtitle:
+          '${Formatters.currency(item.report.price)} · ${item.packBreakdown}',
+      trailing: Text(
+        _unitPriceLabel(unitPrice, item.calculation.displayUnitLabel),
+        textAlign: TextAlign.end,
+        style: const TextStyle(
+          color: Color(0xFF047857),
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.storeName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (item.isBestValue)
-                  const _ValueBadge(label: 'BEST VALUE')
-                else if (item.moreExpensivePercent != null)
-                  Text(
-                    '+${item.moreExpensivePercent!.toStringAsFixed(1)}%',
-                    style: const TextStyle(
-                      color: Color(0xFF9A5A24),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
+      content: item.isBestValue
+          ? const Align(
+              alignment: Alignment.centerLeft,
+              child: AppStatusPill(label: 'Best Value'),
+            )
+          : item.moreExpensivePercent == null
+          ? null
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: AppStatusPill(
+                label: '+${item.moreExpensivePercent!.toStringAsFixed(1)}%',
+                tone: AppStatusTone.neutral,
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              Formatters.currency(item.report.price),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            Text(item.packBreakdown),
-            const SizedBox(height: 4),
-            Text(
-              _unitPriceLabel(unitPrice, item.calculation.displayUnitLabel),
-              style: const TextStyle(color: Color(0xFF258642)),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -391,13 +357,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         '${localDate.month.toString().padLeft(2, '0')}-'
         '${localDate.day.toString().padLeft(2, '0')}';
     return Card(
-      color: Colors.white,
-      elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -459,14 +419,11 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      item.changeLabel!,
-                      style: TextStyle(
-                        color: item.isShrinkflation
-                            ? const Color(0xFF9A5A00)
-                            : Colors.grey[700],
-                        fontSize: 12,
-                      ),
+                    child: AppStatusPill(
+                      label: item.changeLabel!,
+                      tone: item.isShrinkflation
+                          ? AppStatusTone.warning
+                          : AppStatusTone.neutral,
                     ),
                   ),
                 ],
@@ -518,12 +475,12 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             if (resolvedCategory != 'Uncategorized') resolvedCategory,
           ].join(' · ');
           return Scaffold(
-            backgroundColor: Colors.white,
             appBar: AppBar(
-              title: Text(product.name),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              elevation: 0,
+              title: Text(
+                product.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               actions: [
                 PopupMenuButton<String>(
                   tooltip: 'Product options',
@@ -559,17 +516,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              product.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                             if (subtitle.isNotEmpty)
                               Text(
                                 subtitle,
-                                style: const TextStyle(color: Colors.grey),
+                                style: const TextStyle(fontSize: 14),
                               ),
                           ],
                         ),
@@ -577,99 +527,18 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: double.infinity,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: ElevatedButton.icon(
-                      onPressed: _logPrice,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Log Price for This Product'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF38A653),
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
                 Expanded(child: _buildBody()),
               ],
+            ),
+            floatingActionButton: AppPrimaryFab(
+              onPressed: _logPrice,
+              label: 'Log Price for This Product',
             ),
           );
         },
       ),
     );
   }
-}
-
-class _ValueBadge extends StatelessWidget {
-  final String label;
-
-  const _ValueBadge({required this.label});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: const Color(0xFF38A653),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
-      ),
-    ),
-  );
-}
-
-class _MetricTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String detail;
-
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.detail,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 78),
-    padding: const EdgeInsets.all(9),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF6F8F6),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.grey, fontSize: 10),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-        ),
-        if (detail.isNotEmpty)
-          Text(
-            detail,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.grey, fontSize: 10),
-          ),
-      ],
-    ),
-  );
 }
 
 String _unitPriceLabel(double? price, String displayUnit) {

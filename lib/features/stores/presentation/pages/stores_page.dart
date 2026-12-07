@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
 import '../widgets/add_store_dialog.dart';
@@ -134,16 +135,7 @@ class _StoresPageState extends State<StoresPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: const Text(
-            'Stores',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: const Text('Stores')),
         body: Column(
           children: [
             Padding(
@@ -153,10 +145,8 @@ class _StoresPageState extends State<StoresPage> {
                 decoration: InputDecoration(
                   hintText: 'Search stores...',
                   prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -175,12 +165,11 @@ class _StoresPageState extends State<StoresPage> {
             Expanded(child: _buildContent()),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppPrimaryFab(
           onPressed: controller.isLoading || controller.isMutating
               ? null
               : addStore,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Store'),
+          label: 'Add Store',
         ),
       ),
     );

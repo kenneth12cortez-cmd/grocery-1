@@ -68,7 +68,6 @@ class _RegisterPageState extends State<RegisterPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -113,7 +112,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: ElevatedButton(
                     onPressed: controller.isLoading ? null : register,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF79CE8D),
+                      backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -134,7 +133,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       : () => Navigator.pop(context),
                   child: const Text(
                     'Already have an account? Login',
-                    style: TextStyle(color: Color(0xFF4D9F62)),
+                    style: TextStyle(color: Color(0xFF059669)),
                   ),
                 ),
               ],

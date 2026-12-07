@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/shrinkflation_helper.dart';
 import '../../../../core/utils/unit_converter.dart';
@@ -106,150 +107,127 @@ class StoreProductCard extends StatelessWidget {
     final latestUnitPrice = latestCalculation?.displayUnitPrice;
     final brand = product.brand?.trim();
     final priceChangeLabel = _priceChangeLabel();
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: Color(0xFFE8F6EB),
-                child: Text(
-                  product.displayEmoji,
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
-              title: Text(
-                product.name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                [
-                  if (brand != null && brand.isNotEmpty) brand,
-                  categoryName,
-                ].join(' · '),
-              ),
-              trailing: const Icon(
-                Icons.add_circle_outline,
-                color: Color(0xFF58B86B),
-              ),
-              onTap: onTap,
-            ),
-            if (latestReport != null && latestCalculation != null) ...[
-              const Divider(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Latest shelf price',
-                          style: TextStyle(color: Colors.grey, fontSize: 12),
+    return AppEntityCard(
+      emoji: product.displayEmoji,
+      title: product.name,
+      subtitle: [
+        if (brand != null && brand.isNotEmpty) brand,
+        categoryName,
+      ].join(' · '),
+      onTap: onTap,
+      headerOnlyTap: true,
+      padding: const EdgeInsets.all(14),
+      trailing: const Icon(Icons.add_circle_outline, color: Color(0xFF059669)),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (latestReport != null && latestCalculation != null) ...[
+            const Divider(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Latest shelf price',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        Formatters.currency(latestReport.price),
+                        style: const TextStyle(
+                          color: Color(0xFF047857),
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          Formatters.currency(latestReport.price),
-                          style: const TextStyle(
-                            color: Color(0xFF38A653),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (latestUnitPrice != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Unit price',
-                          style: TextStyle(color: Colors.grey, fontSize: 12),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${Formatters.currency(latestUnitPrice)}'
-                          ' / ${latestCalculation.displayUnitLabel}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  if (onEditEntry != null && onDeleteEntry != null)
-                    PopupMenuButton<String>(
-                      tooltip: 'Price entry options',
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          onEditEntry!(latestReport);
-                        }
-                        if (value == 'delete') {
-                          onDeleteEntry!(latestReport);
-                        }
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit Entry')),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete Entry'),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _packDetails(latestReport, latestCalculation),
-                style: const TextStyle(color: Colors.black87, fontSize: 13),
-              ),
-              if (priceChangeLabel != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  priceChangeLabel,
-                  style: const TextStyle(
-                    color: Color(0xFF7A6B45),
-                    fontSize: 12,
+                      ),
+                    ],
                   ),
                 ),
+                if (latestUnitPrice != null)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Unit price',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${Formatters.currency(latestUnitPrice)}'
+                        ' / ${latestCalculation.displayUnitLabel}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                if (onEditEntry != null && onDeleteEntry != null)
+                  PopupMenuButton<String>(
+                    tooltip: 'Price entry options',
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        onEditEntry!(latestReport);
+                      }
+                      if (value == 'delete') {
+                        onDeleteEntry!(latestReport);
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit Entry')),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete Entry'),
+                      ),
+                    ],
+                  ),
               ],
-            ],
-            if (reports.isEmpty) ...[
-              const Divider(),
-              const Padding(
-                padding: EdgeInsets.only(top: 8, bottom: 4),
-                child: Text(
-                  'No prices reported yet.',
-                  style: TextStyle(color: Colors.grey, fontSize: 13),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _packDetails(latestReport, latestCalculation),
+              style: const TextStyle(color: Colors.black87, fontSize: 14),
+            ),
+            if (priceChangeLabel != null) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppStatusPill(
+                  label: priceChangeLabel,
+                  tone: priceChangeLabel.startsWith('Possible shrinkflation')
+                      ? AppStatusTone.warning
+                      : AppStatusTone.neutral,
                 ),
               ),
-            ] else if (reports.length > 1) ...[
-              const Divider(),
-              const Text(
-                'Previous reports',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-              ...reports
-                  .skip(1)
-                  .map(
-                    (report) => PriceReportItem(
-                      report: report,
-                      onEditEntry: onEditEntry,
-                      onDeleteEntry: onDeleteEntry,
-                    ),
-                  ),
             ],
-            ..._buildStoreComparisons(),
           ],
-        ),
+          if (reports.isEmpty) ...[
+            const Divider(),
+            const Padding(
+              padding: EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                'No prices reported yet.',
+                style: TextStyle(color: Colors.grey, fontSize: 14),
+              ),
+            ),
+          ] else if (reports.length > 1) ...[
+            const Divider(),
+            const Text(
+              'Previous reports',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+            ...reports
+                .skip(1)
+                .map(
+                  (report) => PriceReportItem(
+                    report: report,
+                    onEditEntry: onEditEntry,
+                    onDeleteEntry: onDeleteEntry,
+                  ),
+                ),
+          ],
+          ..._buildStoreComparisons(),
+        ],
       ),
     );
   }

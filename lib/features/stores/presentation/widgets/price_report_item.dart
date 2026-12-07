@@ -61,7 +61,7 @@ class PriceReportItem extends StatelessWidget {
           ),
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(notes, style: const TextStyle(fontSize: 13)),
+            Text(notes, style: const TextStyle(fontSize: 14)),
           ],
         ],
       ),

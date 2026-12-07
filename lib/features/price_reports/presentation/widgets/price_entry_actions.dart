@@ -47,6 +47,7 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setState) => Padding(
         padding: EdgeInsets.only(
@@ -72,7 +73,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                       : null,
                   decoration: const InputDecoration(
                     labelText: 'Store',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   items: stores
                       .map(
@@ -112,7 +116,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   decoration: const InputDecoration(
                     labelText: 'Price',
                     prefixText: '₱ ',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   validator: (value) {
                     final price = double.tryParse(value?.trim() ?? '');
@@ -130,7 +137,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Item Count',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   validator: (value) {
                     final itemCount = int.tryParse(value?.trim() ?? '');
@@ -154,7 +164,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                         ),
                         decoration: const InputDecoration(
                           labelText: 'Size per Item',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                         validator: (value) {
                           final size = double.tryParse(value?.trim() ?? '');
@@ -171,7 +184,10 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                         initialValue: measurement,
                         decoration: const InputDecoration(
                           labelText: 'Measurement',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                         items: measurements
                             .map(

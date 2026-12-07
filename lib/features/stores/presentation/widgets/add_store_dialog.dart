@@ -73,7 +73,10 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
                     : null,
                 decoration: const InputDecoration(
                   labelText: 'Store Name',
-                  border: OutlineInputBorder(),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
             ],

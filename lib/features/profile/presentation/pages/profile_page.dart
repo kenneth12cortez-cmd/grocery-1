@@ -51,6 +51,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final updated = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (_) => _UsernameEditorSheet(
         initialUsername: controller.username,
         onSave: (username) => controller.updateProfile(newUsername: username),
@@ -64,6 +66,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final updated = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (_) => _PasswordEditorSheet(
         onSave: controller.updatePassword,
         errorMessage: () => controller.message,
@@ -115,17 +119,14 @@ class _ProfilePageState extends State<ProfilePage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
+            icon: const Icon(Icons.arrow_back),
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
             'Profile',
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
           centerTitle: true,
         ),
@@ -181,13 +182,7 @@ class _AccountPreferencesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: Colors.white,
-      elevation: 1,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
-      ),
       child: Column(
         children: [
           ListTile(
@@ -293,7 +288,10 @@ class _UsernameEditorSheetState extends State<_UsernameEditorSheet> {
                   validator: Validators.username,
                   decoration: const InputDecoration(
                     labelText: 'Username',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
                 if (_errorMessage != null) ...[
@@ -304,19 +302,27 @@ class _UsernameEditorSheetState extends State<_UsernameEditorSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save Username'),
-                ),
-                TextButton(
-                  onPressed: _isSaving ? null : () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: _isSaving ? null : _save,
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Save Username'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -410,7 +416,10 @@ class _PasswordEditorSheetState extends State<_PasswordEditorSheet> {
                   validator: Validators.password,
                   decoration: InputDecoration(
                     labelText: 'New Password',
-                    border: const OutlineInputBorder(),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
@@ -432,7 +441,10 @@ class _PasswordEditorSheetState extends State<_PasswordEditorSheet> {
                   ),
                   decoration: InputDecoration(
                     labelText: 'Confirm New Password',
-                    border: const OutlineInputBorder(),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide.none,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () => setState(
                         () => _obscureConfirmation = !_obscureConfirmation,
@@ -453,19 +465,27 @@ class _PasswordEditorSheetState extends State<_PasswordEditorSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save Password'),
-                ),
-                TextButton(
-                  onPressed: _isSaving ? null : () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: _isSaving ? null : _save,
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Save Password'),
+                    ),
+                  ],
                 ),
               ],
             ),

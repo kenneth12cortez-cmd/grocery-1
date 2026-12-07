@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../data/models/calculation_history_item.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
 import '../../logic/calculator_controller.dart';
@@ -242,26 +243,7 @@ class _CalculationHistoryCard extends StatelessWidget {
                         ),
                         if (isBestValue) ...[
                           const SizedBox(width: 8),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5F5E9),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              child: Text(
-                                'BEST VALUE',
-                                style: TextStyle(
-                                  color: Color(0xFF23783A),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
+                          const AppStatusPill(label: 'BEST VALUE'),
                         ],
                       ],
                     ),

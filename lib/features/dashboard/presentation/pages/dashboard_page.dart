@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_ui_components.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../calculator/presentation/pages/calculator_page.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
@@ -123,34 +124,18 @@ class _DashboardPageState extends State<DashboardPage> {
           style: TextStyle(color: Colors.black54, fontSize: 14),
         ),
         const SizedBox(height: 18),
-        SizedBox(
-          height: 54,
-          child: ElevatedButton.icon(
-            onPressed: () => unawaited(_navigate(const AddPriceReportPage())),
-            icon: const Icon(Icons.add),
-            label: const Text(
-              'Log a Price',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF38A653),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
+        AppPrimaryAction(
+          onPressed: () => unawaited(_navigate(const AddPriceReportPage())),
+          label: 'Log a Price',
         ),
         const SizedBox(height: 22),
         const _SectionHeading(title: 'At a glance'),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            _MetricCard(label: 'Products', value: dashboard.productCount),
-            const SizedBox(width: 8),
-            _MetricCard(label: 'Stores', value: dashboard.storeCount),
-            const SizedBox(width: 8),
-            _MetricCard(label: 'Price Logs', value: dashboard.priceLogCount),
+        AppMetricStrip(
+          metrics: [
+            AppMetric(label: 'Products', value: '${dashboard.productCount}'),
+            AppMetric(label: 'Stores', value: '${dashboard.storeCount}'),
+            AppMetric(label: 'Price Logs', value: '${dashboard.priceLogCount}'),
           ],
         ),
         if (controller.error != null) ...[
@@ -188,7 +173,7 @@ class _DashboardPageState extends State<DashboardPage> {
               TextButton(
                 onPressed: () => unawaited(_navigate(const ProductsPage())),
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF258642),
+                  foregroundColor: const Color(0xFF059669),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 child: const Text('See All'),
@@ -214,7 +199,6 @@ class _DashboardPageState extends State<DashboardPage> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => Scaffold(
-        backgroundColor: Colors.white,
         body: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -264,7 +248,6 @@ class _DashboardBottomBar extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(18),
                 ),
-                border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -330,7 +313,7 @@ class _DockNavigationItem extends StatelessWidget {
             label,
             style: const TextStyle(
               color: Color(0xFF4F6654),
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -351,7 +334,7 @@ class _CalculatorDockAction extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Material(
-          color: const Color(0xFF38A653),
+          color: const Color(0xFF10B981),
           elevation: 6,
           shape: const CircleBorder(),
           child: InkWell(
@@ -373,51 +356,11 @@ class _CalculatorDockAction extends StatelessWidget {
           'Calculator',
           style: TextStyle(
             color: Color(0xFF258642),
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  final String label;
-  final int value;
-
-  const _MetricCard({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE8E8E8)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              '$value',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF258642),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.black54, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -445,12 +388,7 @@ class _ShrinkflationBanner extends StatelessWidget {
     final itemLabel = count == 1 ? 'item' : 'items';
     return Card(
       color: const Color(0xFFFFF8E9),
-      elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFFFE2AA)),
-      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -461,11 +399,11 @@ class _ShrinkflationBanner extends StatelessWidget {
               const Icon(Icons.warning_amber_rounded, color: Color(0xFF9A5A00)),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'Shrinkflation detected on $count $itemLabel — Tap to view',
-                  style: const TextStyle(
-                    color: Color(0xFF805000),
-                    fontWeight: FontWeight.w600,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppStatusPill(
+                    label: 'Shrinkflation · $count $itemLabel',
+                    tone: AppStatusTone.warning,
                   ),
                 ),
               ),
@@ -486,65 +424,22 @@ class _SavingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
+    return AppEntityCard(
+      emoji: saving.product.displayEmoji,
+      title: saving.product.name,
+      subtitle: 'Best at ${saving.bestStoreName}',
+      onTap: onTap,
+      trailing: AppStatusPill(
+        label: 'Save ${saving.savingsPercent.toStringAsFixed(0)}%',
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: Color(0xFFE8F6EB),
-                child: Text(
-                  saving.product.displayEmoji,
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      saving.product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Best at ${saving.bestStoreName} · '
-                      '${Formatters.currency(saving.bestUnitPrice)} / '
-                      '${saving.unitLabel}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF258642),
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Save up to ${saving.savingsPercent.toStringAsFixed(0)}%',
-                      style: const TextStyle(
-                        color: Color(0xFF258642),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
-            ],
+      content: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          '${Formatters.currency(saving.bestUnitPrice)} / ${saving.unitLabel}',
+          style: const TextStyle(
+            color: Color(0xFF047857),
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
@@ -561,67 +456,30 @@ class _RecentPriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unitPrice = entry.calculation.displayUnitPrice;
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 9),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE8E8E8)),
+    return AppEntityCard(
+      emoji: entry.product.displayEmoji,
+      title: entry.product.name,
+      subtitle:
+          '${entry.storeName} · ${Formatters.currency(entry.report.price)} · '
+          '${entry.packBreakdown}',
+      onTap: onTap,
+      trailing: Text(
+        unitPrice == null
+            ? '—'
+            : '${Formatters.currency(unitPrice)} / '
+                  '${entry.calculation.displayUnitLabel}',
+        textAlign: TextAlign.end,
+        style: const TextStyle(
+          color: Color(0xFF047857),
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+        ),
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: Color(0xFFE8F6EB),
-                child: Text(
-                  entry.product.displayEmoji,
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${entry.storeName} · '
-                      '${Formatters.currency(entry.report.price)} · '
-                      '${entry.packBreakdown}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${unitPrice == null ? 'Unit price unavailable' : '${Formatters.currency(unitPrice)} / ${entry.calculation.displayUnitLabel}'}'
-                      ' · ${_formatDate(entry.report.recordedAt)}',
-                      style: const TextStyle(
-                        color: Color(0xFF258642),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
-            ],
-          ),
+      content: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          _formatDate(entry.report.recordedAt),
+          style: const TextStyle(color: Color(0xFF53645A), fontSize: 12),
         ),
       ),
     );
@@ -641,9 +499,15 @@ class _EmptyLogsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FBF9),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE8E8E8)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140E3321),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: const Column(
         children: [
@@ -660,7 +524,7 @@ class _EmptyLogsCard extends StatelessWidget {
           Text(
             'Log your first grocery price to start comparing value.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 13),
+            style: TextStyle(color: Colors.black54, fontSize: 14),
           ),
         ],
       ),

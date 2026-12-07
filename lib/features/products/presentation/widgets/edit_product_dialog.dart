@@ -99,7 +99,10 @@ class _EditProductDialogState extends State<EditProductDialog> {
                   : null,
               decoration: const InputDecoration(
                 labelText: 'Product Name',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -109,7 +112,10 @@ class _EditProductDialogState extends State<EditProductDialog> {
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Brand (optional)',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -118,7 +124,10 @@ class _EditProductDialogState extends State<EditProductDialog> {
               hint: const Text('Uncategorized'),
               decoration: const InputDecoration(
                 labelText: 'Product category',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderSide: BorderSide.none,
+                ),
               ),
               items: [
                 const DropdownMenuItem<int?>(

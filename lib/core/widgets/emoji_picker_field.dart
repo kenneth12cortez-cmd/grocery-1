@@ -80,6 +80,7 @@ class EmojiPickerField extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (sheetContext) => _EmojiPickerSheet(
         emojis: kind == EmojiPickerKind.product ? _productEmojis : _storeEmojis,
         currentValue: value,
@@ -174,7 +175,10 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
             decoration: const InputDecoration(
               labelText: 'Custom emoji',
               hintText: 'Type one emoji',
-              border: OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderSide: BorderSide.none,
+              ),
               isDense: true,
             ),
           ),
