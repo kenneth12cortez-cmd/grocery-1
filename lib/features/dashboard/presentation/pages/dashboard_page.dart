@@ -501,9 +501,12 @@ class _SavingsCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: Color(0xFFE8F6EB),
-                child: Icon(Icons.savings_outlined, color: Color(0xFF38A653)),
+                child: Text(
+                  saving.product.displayEmoji,
+                  style: const TextStyle(fontSize: 24),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -573,11 +576,11 @@ class _RecentPriceCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: Color(0xFFE8F6EB),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  color: Color(0xFF38A653),
+                child: Text(
+                  entry.product.displayEmoji,
+                  style: const TextStyle(fontSize: 24),
                 ),
               ),
               const SizedBox(width: 12),

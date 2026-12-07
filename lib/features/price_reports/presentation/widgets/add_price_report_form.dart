@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/emoji_picker_field.dart';
 import '../../../calculator/presentation/widgets/unit_calculator_card.dart';
 import '../../logic/add_price_report_controller.dart';
 
@@ -52,11 +53,21 @@ class AddPriceReportForm extends StatelessWidget {
               ...controller.products.map(
                 (product) => DropdownMenuItem<int?>(
                   value: product.id,
-                  child: Text(
-                    product.brand == null || product.brand!.isEmpty
-                        ? product.name
-                        : '${product.name} (${product.brand})',
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Text(product.displayEmoji),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 220,
+                        child: Text(
+                          product.brand == null || product.brand!.isEmpty
+                              ? product.name
+                              : '${product.name} (${product.brand})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -74,6 +85,13 @@ class AddPriceReportForm extends StatelessWidget {
                 labelText: 'Product name',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 8),
+            EmojiPickerField(
+              value: controller.emoji,
+              defaultEmoji: '🛒',
+              kind: EmojiPickerKind.product,
+              onChanged: controller.setProductEmoji,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -133,9 +151,19 @@ class AddPriceReportForm extends StatelessWidget {
                       .map(
                         (store) => DropdownMenuItem<int>(
                           value: store.id,
-                          child: Text(
-                            store.name,
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              Text(store.displayEmoji),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 180,
+                                child: Text(
+                                  store.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )

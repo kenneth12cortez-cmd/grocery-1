@@ -12,6 +12,7 @@ void main() {
       'category_id': 4,
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
+      'emoji': '🍎',
     });
 
     expect(product.id, 7);
@@ -20,6 +21,11 @@ void main() {
     expect(product.categoryId, 4);
     expect(product.ownerId, 'owner-1');
     expect(product.createdAt, createdAt);
+    expect(product.emoji, '🍎');
+    expect(product.displayEmoji, '🍎');
+    expect(product.toMap()['emoji'], '🍎');
+    expect(product.copyWith(emoji: '🍌').emoji, '🍌');
+    expect(product.copyWith(clearEmoji: true).emoji, isNull);
   });
 
   test('maps category and store schema fields', () {
@@ -33,6 +39,7 @@ void main() {
       'name': 'Market',
       'owner_id': 'owner-1',
       'created_at': createdAt.toIso8601String(),
+      'emoji': '🏬',
     });
 
     expect(category.id, 4);
@@ -41,6 +48,11 @@ void main() {
     expect(store.name, 'Market');
     expect(store.ownerId, 'owner-1');
     expect(store.createdAt, createdAt);
+    expect(store.emoji, '🏬');
+    expect(store.displayEmoji, '🏬');
+    expect(store.toMap()['emoji'], '🏬');
+    expect(store.copyWith(emoji: '🛒').emoji, '🛒');
+    expect(store.copyWith(clearEmoji: true).emoji, isNull);
   });
 
   test(
@@ -54,6 +66,7 @@ void main() {
         'category_id': null,
         'owner_id': null,
         'created_at': null,
+        'emoji': null,
       });
       final category = ProductCategory.fromMap({
         'category_id': null,
@@ -64,6 +77,7 @@ void main() {
         'name': null,
         'owner_id': null,
         'created_at': null,
+        'emoji': null,
       });
 
       expect(product.id, 0);
@@ -72,12 +86,14 @@ void main() {
       expect(product.categoryId, isNull);
       expect(product.ownerId, '');
       expect(product.createdAt, epoch);
+      expect(product.displayEmoji, '🛒');
       expect(category.id, 0);
       expect(category.name, 'Uncategorized');
       expect(store.id, 0);
       expect(store.name, 'Unnamed Store');
       expect(store.ownerId, '');
       expect(store.createdAt, epoch);
+      expect(store.displayEmoji, '🏪');
     },
   );
 
@@ -89,17 +105,21 @@ void main() {
       'category_id': 2.5,
       'owner_id': 17,
       'created_at': 123,
+      'emoji': 42,
     });
     final store = Store.fromMap({
       'id': '8',
       'name': false,
       'owner_id': 17,
       'created_at': 123,
+      'emoji': 42,
     });
 
     expect(product.id, 0);
     expect(product.name, 'Unnamed Product');
     expect(product.brand, isNull);
+    expect(product.emoji, isNull);
+    expect(product.displayEmoji, '🛒');
     expect(product.categoryId, isNull);
     expect(product.ownerId, '');
     expect(
@@ -109,5 +129,15 @@ void main() {
     expect(store.id, 8);
     expect(store.name, 'Unnamed Store');
     expect(store.ownerId, '');
+    expect(store.emoji, isNull);
+    expect(store.displayEmoji, '🏪');
+  });
+
+  test('uses defaults when emoji values are empty', () {
+    final product = Product.fromMap({'emoji': ''});
+    final store = Store.fromMap({'emoji': '  '});
+
+    expect(product.displayEmoji, '🛒');
+    expect(store.displayEmoji, '🏪');
   });
 }

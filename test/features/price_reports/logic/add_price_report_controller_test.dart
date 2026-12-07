@@ -183,8 +183,13 @@ class _CapturingStoreRepository extends StoreRepository {
     : super(client: SupabaseClient('http://localhost:54321', 'test-key'));
 
   @override
-  Future<Store> createStore(String name) async =>
-      Store(id: 12, name: name, ownerId: 'owner', createdAt: DateTime(2026));
+  Future<Store> createStore(String name, {String? emoji}) async => Store(
+    id: 12,
+    name: name,
+    ownerId: 'owner',
+    createdAt: DateTime(2026),
+    emoji: emoji,
+  );
 }
 
 class _CapturingPriceReportRepository extends PriceReportRepository {
@@ -198,6 +203,7 @@ class _CapturingPriceReportRepository extends PriceReportRepository {
     required String name,
     required String brand,
     required int? categoryId,
+    String? emoji,
   }) async => Product(
     id: 10,
     name: name,
@@ -205,6 +211,7 @@ class _CapturingPriceReportRepository extends PriceReportRepository {
     categoryId: categoryId,
     ownerId: 'owner',
     createdAt: DateTime(2026),
+    emoji: emoji,
   );
 
   @override

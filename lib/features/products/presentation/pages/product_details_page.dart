@@ -88,6 +88,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       name: values.name,
       brand: values.brand,
       categoryId: values.categoryId,
+      emoji: values.emoji,
     );
     if (!mounted) return;
     if (success) {
@@ -546,11 +547,11 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Row(
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         backgroundColor: Color(0xFFE8F6EB),
-                        child: Icon(
-                          Icons.shopping_basket_outlined,
-                          color: Color(0xFF38A653),
+                        child: Text(
+                          product.displayEmoji,
+                          style: const TextStyle(fontSize: 24),
                         ),
                       ),
                       const SizedBox(width: 12),

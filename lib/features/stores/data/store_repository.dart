@@ -5,6 +5,7 @@ import 'models/store_model.dart';
 
 class StoreRepository {
   final SupabaseClient _client;
+  static const _storeColumns = 'id, name, owner_id, created_at, emoji';
 
   StoreRepository({SupabaseClient? client})
     : _client = client ?? Supabase.instance.client;
@@ -13,13 +14,13 @@ class StoreRepository {
     final ownerId = _currentUserId();
     final rows = await _client
         .from('stores')
-        .select('id, name, owner_id, created_at')
+        .select(_storeColumns)
         .eq('owner_id', ownerId)
         .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
   }
 
-  Future<Store> createStore(String name) async {
+  Future<Store> createStore(String name, {String? emoji}) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Store name cannot be empty.');
@@ -32,13 +33,21 @@ class StoreRepository {
 
     final row = await _client
         .from('stores')
-        .insert({'name': normalizedName, 'owner_id': ownerId})
-        .select('id, name, owner_id, created_at')
+        .insert({
+          'name': normalizedName,
+          'owner_id': ownerId,
+          'emoji': _normalizeOptionalValue(emoji),
+        })
+        .select(_storeColumns)
         .single();
     return Store.fromMap(row);
   }
 
-  Future<Store> updateStore(int storeId, {required String name}) async {
+  Future<Store> updateStore(
+    int storeId, {
+    required String name,
+    String? emoji,
+  }) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Store name cannot be empty.');
@@ -46,10 +55,13 @@ class StoreRepository {
     final ownerId = _currentUserId();
     final row = await _client
         .from('stores')
-        .update({'name': normalizedName})
+        .update({
+          'name': normalizedName,
+          'emoji': _normalizeOptionalValue(emoji),
+        })
         .eq('id', storeId)
         .eq('owner_id', ownerId)
-        .select('id, name, owner_id, created_at')
+        .select(_storeColumns)
         .single();
     return Store.fromMap(row);
   }
@@ -100,5 +112,10 @@ class StoreRepository {
       throw StateError('A signed-in user is required for store changes.');
     }
     return userId;
+  }
+
+  String? _normalizeOptionalValue(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
   }
 }

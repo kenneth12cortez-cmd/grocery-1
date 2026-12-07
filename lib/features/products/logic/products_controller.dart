@@ -271,6 +271,7 @@ class ProductDetailsController extends ChangeNotifier {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) async {
     if (isMutating) return false;
     isMutating = true;
@@ -282,6 +283,7 @@ class ProductDetailsController extends ChangeNotifier {
         name: name,
         brand: brand,
         categoryId: categoryId,
+        emoji: emoji,
       );
       return true;
     } catch (exception) {

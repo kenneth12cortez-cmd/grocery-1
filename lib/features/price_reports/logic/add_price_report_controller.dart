@@ -40,6 +40,7 @@ class AddPriceReportController extends ChangeNotifier {
     String? measurement,
     String? productName,
     String? brand,
+    this.emoji,
     String? notes,
     int? categoryId,
     this.existingEntry,
@@ -76,6 +77,7 @@ class AddPriceReportController extends ChangeNotifier {
   String measurement;
   String productName;
   String brand;
+  String? emoji;
   String notesText;
   DateTime recordedAt;
   bool isSubmitting = false;
@@ -132,12 +134,14 @@ class AddPriceReportController extends ChangeNotifier {
         if (product.id == value) {
           productName = product.name;
           brand = product.brand ?? '';
+          emoji = product.emoji;
           break;
         }
       }
     } else {
       productName = '';
       brand = '';
+      emoji = null;
     }
     notifyListeners();
   }
@@ -154,6 +158,11 @@ class AddPriceReportController extends ChangeNotifier {
 
   void setBrand(String value) {
     brand = value;
+    notifyListeners();
+  }
+
+  void setProductEmoji(String? value) {
+    emoji = value;
     notifyListeners();
   }
 
@@ -212,7 +221,7 @@ class AddPriceReportController extends ChangeNotifier {
     }
   }
 
-  Future<Store?> createStore(String name) async {
+  Future<Store?> createStore(String name, {String? emoji}) async {
     if (isCreatingStore) return null;
     isCreatingStore = true;
     message = null;
@@ -220,6 +229,7 @@ class AddPriceReportController extends ChangeNotifier {
     try {
       final store = await (_storeRepository ?? StoreRepository()).createStore(
         name,
+        emoji: emoji,
       );
       if (!stores.any((existing) => existing.id == store.id)) {
         stores.add(store);
@@ -306,6 +316,7 @@ class AddPriceReportController extends ChangeNotifier {
           name: productName,
           brand: brand,
           categoryId: selectedCategoryId,
+          emoji: emoji,
         );
         productId = product.id;
         selectedProductId = productId;
@@ -384,11 +395,13 @@ class AddPriceReportController extends ChangeNotifier {
     required String name,
     required String brand,
     required int? categoryId,
+    String? emoji,
   }) {
     return _repository.findOrCreateProduct(
       name: name,
       brand: brand,
       categoryId: categoryId,
+      emoji: emoji,
     );
   }
 

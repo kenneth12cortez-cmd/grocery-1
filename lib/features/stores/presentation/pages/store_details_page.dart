@@ -113,16 +113,12 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
     final success = await storeController.updateStore(
       store.id,
       name: values.name,
+      emoji: values.emoji,
     );
     if (!mounted) return;
     if (success) {
       setState(() {
-        store = Store(
-          id: store.id,
-          name: values.name,
-          ownerId: store.ownerId,
-          createdAt: store.createdAt,
-        );
+        store = store.copyWith(name: values.name, emoji: values.emoji);
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Store updated successfully.')),
@@ -325,7 +321,22 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
       builder: (context, child) => Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: Text(store.name),
+          title: Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: const Color(0xFFE8F6EB),
+                child: Text(
+                  store.displayEmoji,
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(store.name, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,

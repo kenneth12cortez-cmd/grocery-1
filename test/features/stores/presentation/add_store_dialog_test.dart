@@ -27,6 +27,10 @@ void main() {
 
     await tester.tap(find.text('Open Add Store'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Change icon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🛍️'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
@@ -37,5 +41,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(submitted?.name, 'Market');
+    expect(submitted?.emoji, '🛍️');
   });
 }
