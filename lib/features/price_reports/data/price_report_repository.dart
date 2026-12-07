@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/unit_converter.dart';
 import '../../stores/data/models/store_model.dart';
 import '../../stores/data/models/product_model.dart';
 import 'models/price_report_model.dart';
@@ -86,6 +87,78 @@ class PriceReportRepository {
     return PriceReport.fromMap(response);
   }
 
+  PriceReport recalculatePriceEntry({
+    required PriceReport entry,
+    required int storeId,
+    required double price,
+    required int itemCount,
+    required double sizePerItem,
+    required String measurement,
+  }) {
+    if (!price.isFinite || price <= 0) {
+      throw ArgumentError.value(
+        price,
+        'price',
+        'Price must be greater than zero.',
+      );
+    }
+    if (itemCount < 1) {
+      throw ArgumentError.value(
+        itemCount,
+        'itemCount',
+        'Item count must be at least one.',
+      );
+    }
+    if (!sizePerItem.isFinite || sizePerItem <= 0) {
+      throw ArgumentError.value(
+        sizePerItem,
+        'sizePerItem',
+        'Size must be greater than zero.',
+      );
+    }
+
+    final calculation = const UnitConverter().calculate(
+      price: price,
+      itemCount: itemCount,
+      sizePerItem: sizePerItem,
+      unit: measurement,
+    );
+    final displayUnitPrice = calculation.displayUnitPrice;
+    if (calculation.totalBaseSize <= 0 ||
+        !calculation.totalBaseSize.isFinite ||
+        calculation.pricePerBaseUnit <= 0 ||
+        !calculation.pricePerBaseUnit.isFinite ||
+        displayUnitPrice == null ||
+        displayUnitPrice <= 0 ||
+        !displayUnitPrice.isFinite) {
+      throw ArgumentError.value(
+        measurement,
+        'measurement',
+        'The measurement unit or resulting unit price is invalid.',
+      );
+    }
+
+    return PriceReport(
+      id: entry.id,
+      ownerId: entry.ownerId,
+      productId: entry.productId,
+      storeId: storeId,
+      price: price,
+      itemCount: itemCount,
+      sizePerItem: sizePerItem,
+      measurement: measurement,
+      totalSize: calculation.totalBaseSize,
+      unitPrice: calculation.pricePerBaseUnit,
+      recordedAt: entry.recordedAt,
+      createdAt: entry.createdAt,
+      notes: entry.notes,
+      name: entry.name,
+      brand: entry.brand,
+      product: entry.product,
+      store: entry.store,
+    );
+  }
+
   Future<PriceReport> updatePriceEntry(PriceReport entry) async {
     final id = entry.id;
     if (id == null) {
@@ -104,7 +177,12 @@ class PriceReportRepository {
         .eq('id', id)
         .eq('owner_id', ownerId)
         .select(_priceEntryColumns)
-        .single();
+        .maybeSingle();
+    if (response == null) {
+      throw StateError(
+        'Price entry was not found or is not owned by the current user.',
+      );
+    }
     return PriceReport.fromMap(response);
   }
 

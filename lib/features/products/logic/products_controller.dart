@@ -293,6 +293,89 @@ class ProductDetailsController extends ChangeNotifier {
     }
   }
 
+  Future<bool> updatePriceEntry({
+    required PriceReport entry,
+    required int storeId,
+    required double price,
+    required int itemCount,
+    required double sizePerItem,
+    required String measurement,
+  }) async {
+    if (isMutating) return false;
+    if (entry.id == null) {
+      error = 'An existing price entry ID is required.';
+      notifyListeners();
+      return false;
+    }
+    if (!stores.any((store) => store.id == storeId)) {
+      error = 'Select a store.';
+      notifyListeners();
+      return false;
+    }
+    if (!price.isFinite || price <= 0) {
+      error = 'Price must be greater than zero.';
+      notifyListeners();
+      return false;
+    }
+    if (itemCount < 1) {
+      error = 'Item count must be at least one.';
+      notifyListeners();
+      return false;
+    }
+    if (!sizePerItem.isFinite || sizePerItem <= 0) {
+      error = 'Size must be greater than zero.';
+      notifyListeners();
+      return false;
+    }
+
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      final updatedEntry = _repository.recalculatePriceEntry(
+        entry: entry,
+        storeId: storeId,
+        price: price,
+        itemCount: itemCount,
+        sizePerItem: sizePerItem,
+        measurement: measurement,
+      );
+      await _repository.updatePriceEntry(updatedEntry);
+      await loadDetails();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> deletePriceEntry(PriceReport entry) async {
+    final id = entry.id;
+    if (id == null) {
+      error = 'An existing price entry ID is required.';
+      notifyListeners();
+      return false;
+    }
+    if (isMutating) return false;
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _repository.deletePriceEntry(id);
+      await loadDetails();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
+    }
+  }
+
   Future<int?> priceRecordCount() async {
     try {
       return await _repository.countProductPriceRecords(product.id);

@@ -14,6 +14,8 @@ class StoreProductCard extends StatelessWidget {
   final List<PriceReport> comparisonReports;
   final String Function(int storeId) storeNameForId;
   final VoidCallback onTap;
+  final ValueChanged<PriceReport>? onEditEntry;
+  final ValueChanged<PriceReport>? onDeleteEntry;
 
   const StoreProductCard({
     super.key,
@@ -23,6 +25,8 @@ class StoreProductCard extends StatelessWidget {
     this.comparisonReports = const [],
     this.storeNameForId = _defaultStoreName,
     required this.onTap,
+    this.onEditEntry,
+    this.onDeleteEntry,
   });
 
   static String _defaultStoreName(int storeId) => 'Store $storeId';
@@ -178,6 +182,28 @@ class StoreProductCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  if (onEditEntry != null && onDeleteEntry != null)
+                    PopupMenuButton<String>(
+                      tooltip: 'Price entry options',
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          onEditEntry!(latestReport);
+                        }
+                        if (value == 'delete') {
+                          onDeleteEntry!(latestReport);
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text('Edit Entry'),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete Entry'),
+                        ),
+                      ],
+                    ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -213,7 +239,13 @@ class StoreProductCard extends StatelessWidget {
               ),
               ...reports
                   .skip(1)
-                  .map((report) => PriceReportItem(report: report)),
+                  .map(
+                    (report) => PriceReportItem(
+                      report: report,
+                      onEditEntry: onEditEntry,
+                      onDeleteEntry: onDeleteEntry,
+                    ),
+                  ),
             ],
             ..._buildStoreComparisons(),
           ],

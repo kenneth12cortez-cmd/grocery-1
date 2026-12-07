@@ -58,6 +58,99 @@ void main() {
     expect(controller.product.categoryId, 2);
   });
 
+  test('editing a price entry recalculates pack size and ranking', () async {
+    final repository = _FakeProductsRepository();
+    final controller = ProductDetailsController(
+      product: _product(),
+      repository: repository,
+    );
+    addTearDown(controller.dispose);
+    await controller.loadDetails();
+
+    expect(
+      await controller.updatePriceEntry(
+        entry: controller.history
+            .singleWhere((entry) => entry.report.id == 4)
+            .report,
+        storeId: 3,
+        price: 100,
+        itemCount: 2,
+        sizePerItem: 1,
+        measurement: 'kg',
+      ),
+      isTrue,
+    );
+
+    final savedEntry = repository.updatedEntry!;
+    expect(savedEntry.totalSize, 2000);
+    expect(savedEntry.unitPrice, closeTo(0.05, 0.000001));
+    expect(controller.comparisons.first.report.id, 4);
+    expect(controller.comparisons.first.calculation.displayUnitPrice, 5);
+    expect(controller.metrics.storeCount, 3);
+    expect(controller.metrics.averageUnitPrice, closeTo(40, 0.000001));
+  });
+
+  test(
+    'deleting latest record recalculates ranking and shrinkflation',
+    () async {
+      final repository = _FakeProductsRepository(
+        reports: [
+          _report(
+            id: 1,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 1),
+            sizePerItem: 1000,
+          ),
+          _report(
+            id: 2,
+            storeId: 1,
+            price: 100,
+            date: DateTime(2026, 2),
+            sizePerItem: 900,
+          ),
+          _report(
+            id: 3,
+            storeId: 2,
+            price: 50,
+            date: DateTime(2026, 2),
+            sizePerItem: 100,
+          ),
+        ],
+      );
+      final controller = ProductDetailsController(
+        product: _product(),
+        repository: repository,
+      );
+      addTearDown(controller.dispose);
+      await controller.loadDetails();
+      expect(controller.metrics.storeCount, 2);
+
+      final latestEntry = controller.history.singleWhere(
+        (entry) => entry.report.id == 2,
+      );
+      expect(await controller.deletePriceEntry(latestEntry.report), isTrue);
+      expect(
+        controller.comparisons
+            .singleWhere((entry) => entry.report.storeId == 1)
+            .report
+            .id,
+        1,
+      );
+      expect(controller.metrics.storeCount, 2);
+      expect(controller.history.any((entry) => entry.isShrinkflation), isFalse);
+
+      for (final entry in [...controller.history]) {
+        expect(await controller.deletePriceEntry(entry.report), isTrue);
+      }
+      expect(controller.reports, isEmpty);
+      expect(controller.history, isEmpty);
+      expect(controller.comparisons, isEmpty);
+      expect(controller.metrics.storeCount, 0);
+      expect(controller.metrics.averageUnitPrice, isNull);
+    },
+  );
+
   test('ranks latest record per store by normalized unit price', () async {
     final repository = _FakeProductsRepository();
     final product = _product();
@@ -182,10 +275,12 @@ void main() {
 }
 
 class _FakeProductsRepository extends ProductsRepository {
-  _FakeProductsRepository({this._reports})
-    : super(priceReportRepository: _FakePriceReportRepository());
+  _FakeProductsRepository({List<PriceReport>? reports})
+    : _reports = reports ?? _defaultReports(),
+      super(priceReportRepository: _FakePriceReportRepository());
 
-  final List<PriceReport>? _reports;
+  final List<PriceReport> _reports;
+  PriceReport? updatedEntry;
 
   @override
   Future<List<Product>> fetchProducts() async => [_product()];
@@ -204,17 +299,23 @@ class _FakeProductsRepository extends ProductsRepository {
 
   @override
   Future<List<PriceReport>> fetchPriceRecords({int? productId}) async {
-    final all =
-        _reports ??
-        [
-          _report(id: 1, storeId: 1, price: 40, date: DateTime(2026, 1)),
-          _report(id: 2, storeId: 1, price: 60, date: DateTime(2026, 2)),
-          _report(id: 3, storeId: 2, price: 55, date: DateTime(2026, 3)),
-          _report(id: 4, storeId: 3, price: 50, date: DateTime(2026, 4)),
-        ];
+    final all = _reports;
     return productId == null
-        ? all
+        ? [...all]
         : all.where((report) => report.productId == productId).toList();
+  }
+
+  @override
+  Future<PriceReport> updatePriceEntry(PriceReport entry) async {
+    updatedEntry = entry;
+    final index = _reports.indexWhere((report) => report.id == entry.id);
+    if (index >= 0) _reports[index] = entry;
+    return entry;
+  }
+
+  @override
+  Future<void> deletePriceEntry(int id) async {
+    _reports.removeWhere((report) => report.id == id);
   }
 
   @override
@@ -232,6 +333,13 @@ class _FakeProductsRepository extends ProductsRepository {
     createdAt: DateTime(2026),
   );
 }
+
+List<PriceReport> _defaultReports() => [
+  _report(id: 1, storeId: 1, price: 40, date: DateTime(2026, 1)),
+  _report(id: 2, storeId: 1, price: 60, date: DateTime(2026, 2)),
+  _report(id: 3, storeId: 2, price: 55, date: DateTime(2026, 3)),
+  _report(id: 4, storeId: 3, price: 50, date: DateTime(2026, 4)),
+];
 
 class _FakePriceReportRepository extends PriceReportRepository {
   _FakePriceReportRepository()
