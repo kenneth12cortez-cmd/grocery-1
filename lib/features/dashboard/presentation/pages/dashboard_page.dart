@@ -141,28 +141,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            _QuickLink(
-              title: 'Products',
-              icon: Icons.shopping_basket_outlined,
-              onTap: () => unawaited(_navigate(const ProductsPage())),
-            ),
-            const SizedBox(width: 10),
-            _QuickLink(
-              title: 'Stores',
-              icon: Icons.store_outlined,
-              onTap: () => unawaited(_navigate(const StoresPage())),
-            ),
-            const SizedBox(width: 10),
-            _QuickLink(
-              title: 'Sulit\nCalculator',
-              icon: Icons.calculate_outlined,
-              onTap: () => unawaited(_navigate(const CalculatorPage())),
-            ),
-          ],
-        ),
         const SizedBox(height: 22),
         const _SectionHeading(title: 'At a glance'),
         const SizedBox(height: 10),
@@ -226,6 +204,7 @@ class _DashboardPageState extends State<DashboardPage> {
               entry: entry,
               onTap: () => unawaited(_openProduct(entry.product)),
             ),
+        const SizedBox(height: 92),
       ],
     );
   }
@@ -237,9 +216,18 @@ class _DashboardPageState extends State<DashboardPage> {
       builder: (context, child) => Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
+          bottom: false,
           child: RefreshIndicator(
             onRefresh: controller.loadDashboard,
             child: _buildBody(),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: _DashboardBottomBar(
+            onProductsTap: () => unawaited(_navigate(const ProductsPage())),
+            onCalculatorTap: () => unawaited(_navigate(const CalculatorPage())),
+            onStoresTap: () => unawaited(_navigate(const StoresPage())),
           ),
         ),
       ),
@@ -247,56 +235,149 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-class _QuickLink extends StatelessWidget {
-  final String title;
+class _DashboardBottomBar extends StatelessWidget {
+  final VoidCallback onProductsTap;
+  final VoidCallback onCalculatorTap;
+  final VoidCallback onStoresTap;
+
+  const _DashboardBottomBar({
+    required this.onProductsTap,
+    required this.onCalculatorTap,
+    required this.onStoresTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 94,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 72,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(18),
+                ),
+                border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _DockNavigationItem(
+                      label: 'Products',
+                      icon: Icons.shopping_basket_outlined,
+                      onTap: onProductsTap,
+                    ),
+                  ),
+                  const Expanded(child: SizedBox.expand()),
+                  Expanded(
+                    child: _DockNavigationItem(
+                      label: 'Stores',
+                      icon: Icons.storefront_outlined,
+                      onTap: onStoresTap,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Center(child: _CalculatorDockAction(onTap: onCalculatorTap)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DockNavigationItem extends StatelessWidget {
+  final String label;
   final IconData icon;
   final VoidCallback onTap;
 
-  const _QuickLink({
-    required this.title,
+  const _DockNavigationItem({
+    required this.label,
     required this.icon,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Card(
-        color: Colors.white,
-        elevation: 1,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE8E8E8)),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 21,
-                  backgroundColor: const Color(0xFFE8F6EB),
-                  child: Icon(icon, color: const Color(0xFF38A653), size: 22),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  title,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: const Color(0xFF4F6654), size: 23),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF4F6654),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalculatorDockAction extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _CalculatorDockAction({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: const Color(0xFF38A653),
+          elevation: 6,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: const SizedBox(
+              width: 58,
+              height: 58,
+              child: Icon(
+                Icons.calculate_outlined,
+                color: Colors.white,
+                size: 29,
+              ),
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 3),
+        const Text(
+          'Calculator',
+          style: TextStyle(
+            color: Color(0xFF258642),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     );
   }
 }
