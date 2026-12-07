@@ -2,7 +2,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class ProfileRepository {
   String get username;
-  String get bio;
   String get email;
 
   Future<void> ensureProfile({
@@ -12,7 +11,7 @@ abstract class ProfileRepository {
 
   Future<String> fetchUsername();
 
-  Future<void> updateProfile({required String username, required String bio});
+  Future<void> updateProfile({required String username});
 
   Future<void> signOut();
 }
@@ -26,10 +25,6 @@ class SupabaseProfileRepository implements ProfileRepository {
   @override
   String get username =>
       usernameFromMetadata(_client.auth.currentUser?.userMetadata);
-
-  @override
-  String get bio =>
-      _client.auth.currentUser?.userMetadata?['bio']?.toString() ?? '';
 
   @override
   String get email => _client.auth.currentUser?.email ?? '';
@@ -75,16 +70,11 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> updateProfile({
-    required String username,
-    required String bio,
-  }) async {
+  Future<void> updateProfile({required String username}) async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('No authenticated user is available.');
 
-    await _client.auth.updateUser(
-      UserAttributes(data: {'username': username, 'bio': bio}),
-    );
+    await _client.auth.updateUser(UserAttributes(data: {'username': username}));
     await ensureProfile(userId: user.id, username: username);
   }
 

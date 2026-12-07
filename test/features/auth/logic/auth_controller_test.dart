@@ -126,9 +126,6 @@ class _FakeProfileRepository implements ProfileRepository {
   String get username => 'User';
 
   @override
-  String get bio => '';
-
-  @override
   String get email => '';
 
   @override
@@ -144,10 +141,7 @@ class _FakeProfileRepository implements ProfileRepository {
   Future<String> fetchUsername() async => username;
 
   @override
-  Future<void> updateProfile({
-    required String username,
-    required String bio,
-  }) async {}
+  Future<void> updateProfile({required String username}) async {}
 
   @override
   Future<void> signOut() async {}

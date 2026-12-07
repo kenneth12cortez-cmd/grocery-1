@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_application_1/features/auth/data/auth_repository.dart';
 import 'package:flutter_application_1/features/auth/presentation/pages/auth_gate.dart';
 import 'package:flutter_application_1/features/auth/presentation/pages/login_page.dart';
+import 'package:flutter_application_1/features/dashboard/data/dashboard_repository.dart';
 import 'package:flutter_application_1/features/profile/presentation/pages/profile_page.dart';
 import 'package:flutter_application_1/features/profile/data/profile_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,8 +134,11 @@ void main() {
                 Navigator.push<void>(
                   context,
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ProfilePage(profileRepository: profileRepository),
+                    builder: (_) => ProfilePage(
+                      profileRepository: profileRepository,
+                      dashboardRepository: _UnusedDashboardRepository(),
+                      authRepository: repository,
+                    ),
                   ),
                 );
               },
@@ -153,8 +157,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Log Out'));
     await tester.tap(find.text('Log Out'));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Log Out'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Open Profile'), findsNothing);
     expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
@@ -168,6 +174,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await repository.dispose();
   });
+}
+
+class _UnusedDashboardRepository implements DashboardDataRepository {
+  @override
+  Future<DashboardData> fetchDashboardData() async => const DashboardData(
+    productCount: 0,
+    storeCount: 0,
+    priceLogCount: 0,
+    shrinkflationProducts: [],
+    topSavings: [],
+    recentEntries: [],
+  );
 }
 
 Future<void> _enterCredentials(WidgetTester tester) async {
@@ -258,9 +276,6 @@ class _FakeProfileRepository implements ProfileRepository {
   String get username => 'User';
 
   @override
-  String get bio => '';
-
-  @override
   String get email => 'shopper@example.com';
 
   @override
@@ -273,10 +288,7 @@ class _FakeProfileRepository implements ProfileRepository {
   Future<String> fetchUsername() async => username;
 
   @override
-  Future<void> updateProfile({
-    required String username,
-    required String bio,
-  }) async {}
+  Future<void> updateProfile({required String username}) async {}
 
   @override
   Future<void> signOut() async {
