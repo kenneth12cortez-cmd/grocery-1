@@ -82,9 +82,11 @@ Future<PriceEntryEditValues?> showPriceEntryEditSheet({
                             children: [
                               Text(store.displayEmoji),
                               const SizedBox(width: 8),
-                              Expanded(
+                              SizedBox(
+                                width: 180,
                                 child: Text(
                                   store.name,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),

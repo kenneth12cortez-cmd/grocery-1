@@ -17,6 +17,7 @@ class AddPriceReportPage extends StatefulWidget {
   final bool? totalPackMode;
   final String? measurement;
   final PriceReport? existingEntry;
+  final AddPriceReportController? controller;
 
   const AddPriceReportPage({
     super.key,
@@ -31,6 +32,7 @@ class AddPriceReportPage extends StatefulWidget {
     this.totalPackMode,
     this.measurement,
     this.existingEntry,
+    this.controller,
   });
 
   @override
@@ -43,19 +45,21 @@ class _AddPriceReportPageState extends State<AddPriceReportPage> {
   @override
   void initState() {
     super.initState();
-    controller = AddPriceReportController(
-      storeId: widget.storeId,
-      productId: widget.productId,
-      price: widget.price,
-      itemCount: widget.itemCount,
-      sizePerItem: widget.sizePerItem,
-      totalPackMode: widget.totalPackMode,
-      measurement: widget.measurement,
-      productName: widget.productName,
-      brand: widget.brand,
-      existingEntry: widget.existingEntry,
-    );
-    controller.loadFormOptions();
+    controller =
+        widget.controller ??
+        AddPriceReportController(
+          storeId: widget.storeId,
+          productId: widget.productId,
+          price: widget.price,
+          itemCount: widget.itemCount,
+          sizePerItem: widget.sizePerItem,
+          totalPackMode: widget.totalPackMode,
+          measurement: widget.measurement,
+          productName: widget.productName,
+          brand: widget.brand,
+          existingEntry: widget.existingEntry,
+        );
+    if (widget.controller == null) controller.loadFormOptions();
   }
 
   @override

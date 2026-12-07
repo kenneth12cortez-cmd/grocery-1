@@ -57,11 +57,13 @@ class AddPriceReportForm extends StatelessWidget {
                     children: [
                       Text(product.displayEmoji),
                       const SizedBox(width: 8),
-                      Expanded(
+                      SizedBox(
+                        width: 220,
                         child: Text(
                           product.brand == null || product.brand!.isEmpty
                               ? product.name
                               : '${product.name} (${product.brand})',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -153,9 +155,11 @@ class AddPriceReportForm extends StatelessWidget {
                             children: [
                               Text(store.displayEmoji),
                               const SizedBox(width: 8),
-                              Expanded(
+                              SizedBox(
+                                width: 180,
                                 child: Text(
                                   store.name,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
