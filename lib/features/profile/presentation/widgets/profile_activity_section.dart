@@ -1,32 +1,87 @@
 import 'package:material_ui/material_ui.dart';
 
 class ProfileActivitySection extends StatelessWidget {
-  const ProfileActivitySection({super.key});
+  final int? productCount;
+  final int? storeCount;
+  final int? priceEntryCount;
+
+  const ProfileActivitySection({
+    super.key,
+    required this.productCount,
+    required this.storeCount,
+    required this.priceEntryCount,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      children: [
-        Row(
+    return Card(
+      color: Colors.white,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE8E8E8)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Row(
           children: [
-            Icon(Icons.grid_on, size: 22),
-            SizedBox(width: 10),
-            Text(
-              'My Grocery lists',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            _ActivityMetric(
+              label: 'Products',
+              value: productCount,
+              icon: Icons.shopping_basket_outlined,
+            ),
+            _ActivityMetric(
+              label: 'Stores',
+              value: storeCount,
+              icon: Icons.store_outlined,
+            ),
+            _ActivityMetric(
+              label: 'Price Entries',
+              value: priceEntryCount,
+              icon: Icons.receipt_long_outlined,
             ),
           ],
         ),
-        SizedBox(height: 25),
-        Icon(Icons.eco_outlined, size: 45, color: Color(0xFF79CE8D)),
-        SizedBox(height: 10),
-        Text(
-          'Nothing here yet',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-        SizedBox(height: 5),
-        Text('Lists here.', style: TextStyle(color: Colors.grey, fontSize: 13)),
-      ],
+      ),
+    );
+  }
+}
+
+class _ActivityMetric extends StatelessWidget {
+  final String label;
+  final int? value;
+  final IconData icon;
+
+  const _ActivityMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: const Color(0xFFE8F6EB),
+            child: Icon(icon, size: 19, color: const Color(0xFF38A653)),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value?.toString() ?? '—',
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.black54, fontSize: 11),
+          ),
+        ],
+      ),
     );
   }
 }

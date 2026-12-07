@@ -55,7 +55,11 @@ class DashboardData {
   });
 }
 
-class DashboardRepository {
+abstract class DashboardDataRepository {
+  Future<DashboardData> fetchDashboardData();
+}
+
+class DashboardRepository implements DashboardDataRepository {
   final ProductsRepository _productsRepository;
   final UnitConverter _unitConverter;
   final ShrinkflationHelper _shrinkflationHelper;
@@ -66,6 +70,7 @@ class DashboardRepository {
     this._shrinkflationHelper = const ShrinkflationHelper(),
   }) : _productsRepository = productsRepository ?? ProductsRepository();
 
+  @override
   Future<DashboardData> fetchDashboardData() async {
     final products = await _productsRepository.fetchProducts();
     final stores = await _productsRepository.fetchStores();
