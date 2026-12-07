@@ -46,9 +46,9 @@ void main() {
     await tester.tap(find.text('Forgot Password?'));
     await tester.pumpAndSettle();
 
-    final resetEmailField = tester.widget<TextFormField>(
-      find.byType(TextFormField),
-    );
+    final resetEmailField = tester
+        .widgetList<TextFormField>(find.byType(TextFormField))
+        .last;
     expect(resetEmailField.controller?.text, 'shopper@example.com');
   });
 }

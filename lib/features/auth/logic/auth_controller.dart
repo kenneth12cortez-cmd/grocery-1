@@ -64,8 +64,10 @@ class AuthController extends ChangeNotifier {
       message = 'Login failed. Please try again.';
       return false;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

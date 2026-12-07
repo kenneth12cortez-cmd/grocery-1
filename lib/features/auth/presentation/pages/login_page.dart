@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/utils/validators.dart';
+import '../../data/auth_repository.dart';
 import '../../logic/auth_controller.dart';
+import '../../../profile/data/profile_repository.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_text_field.dart';
 import 'register_page.dart';
-import '../../../../core/utils/validators.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final AuthRepository? authRepository;
+  final ProfileRepository? profileRepository;
+
+  const LoginPage({super.key, this.authRepository, this.profileRepository});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -15,23 +20,29 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   late final AuthController controller;
+  final _formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    controller = AuthController();
+    controller = AuthController(
+      repository: widget.authRepository,
+      profileRepository: widget.profileRepository,
+    );
   }
 
   Future<void> login() async {
-    await controller.login(
+    if (!_formKey.currentState!.validate()) return;
+
+    final success = await controller.login(
       email: emailController.text,
       password: passwordController.text,
     );
     if (!mounted) return;
 
-    if (!controller.isLoading && controller.message != null) showMessage();
+    if (!success) showMessage();
   }
 
   Future<void> showForgotPasswordDialog() async {
@@ -74,88 +85,95 @@ class _LoginPageState extends State<LoginPage> {
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AuthHeader(),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AuthHeader(),
 
-                const SizedBox(height: 30),
+                  const SizedBox(height: 30),
 
-                const Text(
-                  'Login',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                ),
+                  const Text(
+                    'Login',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                  ),
 
-                const SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
-                // Email input
-                AuthTextField(
-                  controller: emailController,
-                  hintText: 'Email',
-                  keyboardType: TextInputType.emailAddress,
-                ),
+                  // Email input
+                  AuthTextField(
+                    controller: emailController,
+                    hintText: 'Email',
+                    keyboardType: TextInputType.emailAddress,
+                    validator: Validators.email,
+                  ),
 
-                const SizedBox(height: 15),
+                  const SizedBox(height: 15),
 
-                // Password input
-                AuthTextField(
-                  controller: passwordController,
-                  hintText: 'Password',
-                  obscureText: true,
-                  showVisibilityToggle: true,
-                ),
+                  // Password input
+                  AuthTextField(
+                    controller: passwordController,
+                    hintText: 'Password',
+                    obscureText: true,
+                    showVisibilityToggle: true,
+                    validator: (value) => value == null || value.isEmpty
+                        ? 'Please enter your password.'
+                        : null,
+                  ),
 
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: controller.isLoading
+                          ? null
+                          : showForgotPasswordDialog,
+                      child: const Text('Forgot Password?'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Login button
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: controller.isLoading ? null : login,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF79CE8D),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: controller.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text('Login', style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // Register navigation
+                  TextButton(
                     onPressed: controller.isLoading
                         ? null
-                        : showForgotPasswordDialog,
-                    child: const Text('Forgot Password?'),
-                  ),
-                ),
-
-                const SizedBox(height: 25),
-
-                // Login button
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: controller.isLoading ? null : login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF79CE8D),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const RegisterPage(),
+                              ),
+                            );
+                          },
+                    child: const Text(
+                      'Don\'t have an account? Register',
+                      style: TextStyle(color: Color(0xFF4D9F62)),
                     ),
-                    child: controller.isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text('Login', style: TextStyle(fontSize: 16)),
                   ),
-                ),
-
-                const SizedBox(height: 15),
-
-                // Register navigation
-                TextButton(
-                  onPressed: controller.isLoading
-                      ? null
-                      : () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RegisterPage(),
-                            ),
-                          );
-                        },
-                  child: const Text(
-                    'Don\'t have an account? Register',
-                    style: TextStyle(color: Color(0xFF4D9F62)),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

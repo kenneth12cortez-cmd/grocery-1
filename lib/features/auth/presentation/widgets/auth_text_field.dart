@@ -6,6 +6,7 @@ class AuthTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final bool obscureText;
   final bool showVisibilityToggle;
+  final String? Function(String?)? validator;
 
   const AuthTextField({
     super.key,
@@ -14,6 +15,7 @@ class AuthTextField extends StatefulWidget {
     this.keyboardType,
     this.obscureText = false,
     this.showVisibilityToggle = false,
+    this.validator,
   });
 
   @override
@@ -25,10 +27,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return TextFormField(
       controller: widget.controller,
       keyboardType: widget.keyboardType,
       obscureText: _obscureText,
+      validator: widget.validator,
       decoration: InputDecoration(
         hintText: widget.hintText,
         suffixIcon: widget.showVisibilityToggle

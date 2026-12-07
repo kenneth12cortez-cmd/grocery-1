@@ -2,11 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/validators.dart';
 import '../../../dashboard/presentation/pages/dashboard_page.dart';
+import '../../../profile/data/profile_repository.dart';
+import '../../data/auth_repository.dart';
 import '../../logic/auth_state_controller.dart';
 import 'login_page.dart';
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  final AuthRepository? authRepository;
+  final ProfileRepository? profileRepository;
+
+  const AuthGate({super.key, this.authRepository, this.profileRepository});
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -19,7 +24,8 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void initState() {
     super.initState();
-    _controller = AuthStateController()..addListener(_handleAuthState);
+    _controller = AuthStateController(repository: widget.authRepository)
+      ..addListener(_handleAuthState);
   }
 
   void _handleAuthState() {
@@ -57,7 +63,10 @@ class _AuthGateState extends State<AuthGate> {
       listenable: _controller,
       builder: (context, child) => _controller.isAuthenticated
           ? const DashboardPage()
-          : const LoginPage(),
+          : LoginPage(
+              authRepository: widget.authRepository,
+              profileRepository: widget.profileRepository,
+            ),
     );
   }
 }
