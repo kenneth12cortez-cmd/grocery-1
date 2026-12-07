@@ -135,7 +135,6 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ProfileIdentity(
-                initial: controller.initial,
                 username: controller.username,
                 email: controller.email,
                 isSaving: controller.isSaving,

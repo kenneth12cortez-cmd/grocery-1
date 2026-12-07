@@ -40,7 +40,6 @@ class ProfileController extends ChangeNotifier {
     super.dispose();
   }
 
-  String get initial => username.isEmpty ? 'U' : username[0].toUpperCase();
   String get email => _repository.email;
 
   Future<void> loadProfile() async {

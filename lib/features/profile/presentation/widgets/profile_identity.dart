@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/user_avatar_badge.dart';
+
 class ProfileIdentity extends StatelessWidget {
-  final String initial;
   final String username;
   final String email;
   final bool isSaving;
@@ -9,7 +10,6 @@ class ProfileIdentity extends StatelessWidget {
 
   const ProfileIdentity({
     super.key,
-    required this.initial,
     required this.username,
     required this.email,
     required this.isSaving,
@@ -30,18 +30,7 @@ class ProfileIdentity extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 27,
-              backgroundColor: const Color(0xFFE8F6EB),
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  color: Color(0xFF38A653),
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+            UserAvatarBadge(username: username, size: 48),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

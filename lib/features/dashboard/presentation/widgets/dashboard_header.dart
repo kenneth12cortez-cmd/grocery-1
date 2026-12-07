@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/user_avatar_badge.dart';
+
 class DashboardHeader extends StatelessWidget {
   final String brandName;
+  final String username;
   final VoidCallback onProfileTap;
 
   const DashboardHeader({
     super.key,
     required this.brandName,
+    required this.username,
     required this.onProfileTap,
   });
 
@@ -23,12 +27,16 @@ class DashboardHeader extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        GestureDetector(
+        InkWell(
           onTap: onProfileTap,
-          child: const CircleAvatar(
-            radius: 22,
-            backgroundColor: Color(0xFF58B86B),
-            child: Icon(Icons.person, color: Colors.white),
+          customBorder: const CircleBorder(),
+          child: Semantics(
+            button: true,
+            label: 'Profile',
+            child: Tooltip(
+              message: 'Profile',
+              child: UserAvatarBadge(username: username, size: 36),
+            ),
           ),
         ),
       ],

@@ -37,12 +37,12 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
-  Future<void> _navigate(Widget page, {bool refreshOnReturn = true}) async {
+  Future<void> _navigate(Widget page) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (context) => page),
     );
-    if (refreshOnReturn && mounted) await controller.loadDashboard();
+    if (mounted) await controller.loadDashboard();
   }
 
   Future<void> _openProduct(Product product) async {
@@ -109,8 +109,8 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         DashboardHeader(
           brandName: controller.brandName,
-          onProfileTap: () =>
-              unawaited(_navigate(const ProfilePage(), refreshOnReturn: false)),
+          username: controller.username,
+          onProfileTap: () => unawaited(_navigate(const ProfilePage())),
         ),
         const SizedBox(height: 24),
         Text(
