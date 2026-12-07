@@ -4,12 +4,14 @@ class DashboardStoreCard extends StatelessWidget {
   final String title;
   final String description;
   final VoidCallback onTap;
+  final IconData icon;
 
   const DashboardStoreCard({
     super.key,
     required this.title,
     required this.description,
     required this.onTap,
+    this.icon = Icons.store,
   });
 
   @override
@@ -25,10 +27,10 @@ class DashboardStoreCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 27,
-              backgroundColor: Color(0xFFDDF2E1),
-              child: Icon(Icons.store, color: Color(0xFF58B86B), size: 28),
+              backgroundColor: const Color(0xFFDDF2E1),
+              child: Icon(icon, color: const Color(0xFF58B86B), size: 28),
             ),
             const SizedBox(width: 15),
             Expanded(

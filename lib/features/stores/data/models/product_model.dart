@@ -1,13 +1,15 @@
+import '../../../../core/utils/database_value_parser.dart';
+
 class ProductCategory {
   final int id;
   final String name;
 
   const ProductCategory({required this.id, required this.name});
 
-  factory ProductCategory.fromJson(Map<String, dynamic> json) {
+  factory ProductCategory.fromMap(Map<String, dynamic> map) {
     return ProductCategory(
-      id: json['category_id'] as int,
-      name: json['category_name'] as String,
+      id: DatabaseValueParser.integer(map['category_id']) ?? 0,
+      name: DatabaseValueParser.string(map['category_name']) ?? 'Uncategorized',
     );
   }
 }
@@ -15,22 +17,32 @@ class ProductCategory {
 class Product {
   final int id;
   final String name;
-  final String brand;
-  final int categoryId;
+  final String? brand;
+  final int? categoryId;
+  final String ownerId;
+  final DateTime createdAt;
 
   const Product({
     required this.id,
     required this.name,
     required this.brand,
     required this.categoryId,
+    required this.ownerId,
+    required this.createdAt,
   });
 
-  factory Product.fromJson(Map<String, dynamic> json) {
+  factory Product.fromMap(Map<String, dynamic> map) {
+    final createdAt =
+        DatabaseValueParser.dateTime(map['created_at']) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return Product(
-      id: json['product_id'] as int,
-      name: json['product_name'] as String,
-      brand: json['brand']?.toString() ?? '',
-      categoryId: json['category_id'] as int,
+      id: DatabaseValueParser.integer(map['product_id']) ?? 0,
+      name:
+          DatabaseValueParser.string(map['product_name']) ?? 'Unnamed Product',
+      brand: DatabaseValueParser.string(map['brand']),
+      categoryId: DatabaseValueParser.integer(map['category_id']),
+      ownerId: DatabaseValueParser.string(map['owner_id']) ?? '',
+      createdAt: createdAt,
     );
   }
 }

@@ -5,11 +5,19 @@ import '../../../price_reports/data/models/price_report_model.dart';
 
 class PriceReportItem extends StatelessWidget {
   final PriceReport report;
+  final ValueChanged<PriceReport>? onEditEntry;
+  final ValueChanged<PriceReport>? onDeleteEntry;
 
-  const PriceReportItem({super.key, required this.report});
+  const PriceReportItem({
+    super.key,
+    required this.report,
+    this.onEditEntry,
+    this.onDeleteEntry,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final notes = report.notes?.trim();
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 8),
@@ -22,25 +30,38 @@ class PriceReportItem extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                Formatters.currency(report.price),
-                style: const TextStyle(
-                  color: Color(0xFF38A653),
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  Formatters.currency(report.price),
+                  style: const TextStyle(
+                    color: Color(0xFF38A653),
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               Text(
                 report.date,
                 style: const TextStyle(color: Colors.grey, fontSize: 12),
               ),
+              if (onEditEntry != null && onDeleteEntry != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Price entry options',
+                  onSelected: (value) {
+                    if (value == 'edit') onEditEntry!(report);
+                    if (value == 'delete') onDeleteEntry!(report);
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit Entry')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete Entry')),
+                  ],
+                ),
             ],
           ),
-          if (report.notes != null && report.notes!.trim().isNotEmpty) ...[
+          if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(report.notes!, style: const TextStyle(fontSize: 13)),
+            Text(notes, style: const TextStyle(fontSize: 13)),
           ],
         ],
       ),

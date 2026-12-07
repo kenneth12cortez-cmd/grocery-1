@@ -38,9 +38,14 @@ class ProfileEditButton extends StatelessWidget {
 }
 
 class ProfileLogoutButton extends StatelessWidget {
+  final bool isLoading;
   final VoidCallback onPressed;
 
-  const ProfileLogoutButton({super.key, required this.onPressed});
+  const ProfileLogoutButton({
+    super.key,
+    required this.isLoading,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +53,15 @@ class ProfileLogoutButton extends StatelessWidget {
       width: double.infinity,
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(Icons.logout),
-        label: const Text('Log Out'),
+        onPressed: isLoading ? null : onPressed,
+        icon: isLoading
+            ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.logout),
+        label: Text(isLoading ? 'Logging Out' : 'Log Out'),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFFEEEE),
           foregroundColor: Colors.red,
