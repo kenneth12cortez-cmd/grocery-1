@@ -1,19 +1,25 @@
 import 'package:flutter/foundation.dart';
 
+import '../../profile/data/profile_repository.dart';
 import '../data/dashboard_repository.dart';
 
 class DashboardController extends ChangeNotifier {
   final DashboardRepository _repository;
+  final ProfileRepository _profileRepository;
   bool _disposed = false;
 
-  DashboardController({DashboardRepository? repository})
-    : _repository = repository ?? DashboardRepository();
+  DashboardController({
+    DashboardRepository? repository,
+    ProfileRepository? profileRepository,
+  }) : _repository = repository ?? DashboardRepository(),
+       _profileRepository = profileRepository ?? SupabaseProfileRepository();
 
   DashboardData? data;
   bool isLoading = false;
   String? error;
 
   String get brandName => 'FRESHLY';
+  String get username => _profileRepository.username;
 
   @override
   void notifyListeners() {

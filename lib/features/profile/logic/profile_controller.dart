@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/profile_repository.dart';
+
 class ProfileController extends ChangeNotifier {
-  final SupabaseClient _client;
+  final ProfileRepository _repository;
   bool _disposed = false;
 
-  ProfileController({SupabaseClient? client})
-    : _client = client ?? Supabase.instance.client {
-    bio = _client.auth.currentUser?.userMetadata?['bio']?.toString() ?? '';
+  ProfileController({ProfileRepository? repository})
+    : _repository = repository ?? SupabaseProfileRepository() {
+    username = _repository.username;
+    bio = _repository.bio;
   }
 
+  late String username;
   late String bio;
   bool isSaving = false;
   bool isLoggingOut = false;
@@ -26,28 +30,44 @@ class ProfileController extends ChangeNotifier {
     super.dispose();
   }
 
-  String get username {
-    final fullName = _client.auth.currentUser?.userMetadata?['full_name']
-        ?.toString()
-        .trim();
-    return fullName == null || fullName.isEmpty ? 'User' : fullName;
+  String get initial => username[0].toUpperCase();
+  String get email => _repository.email;
+
+  Future<void> loadProfile() async {
+    try {
+      username = await _repository.fetchUsername();
+      notifyListeners();
+    } on PostgrestException catch (error) {
+      message = 'Could not load profile: ${error.message}';
+      notifyListeners();
+    } catch (_) {
+      message = 'Could not load profile.';
+      notifyListeners();
+    }
   }
 
-  String get initial => username[0].toUpperCase();
-  String get email => _client.auth.currentUser?.email ?? '';
-
-  Future<bool> updateBio(String newBio) async {
+  Future<bool> updateProfile({
+    required String newUsername,
+    required String newBio,
+  }) async {
     isSaving = true;
     message = null;
     notifyListeners();
 
     try {
-      await _client.auth.updateUser(UserAttributes(data: {'bio': newBio}));
-      bio = newBio;
+      await _repository.updateProfile(
+        username: newUsername.trim(),
+        bio: newBio.trim(),
+      );
+      username = newUsername.trim();
+      bio = newBio.trim();
       message = 'Profile updated successfully!';
       return true;
     } on AuthException catch (error) {
       message = error.message;
+      return false;
+    } on PostgrestException catch (error) {
+      message = 'Could not update profile: ${error.message}';
       return false;
     } catch (_) {
       message = 'Could not update profile.';
@@ -64,7 +84,7 @@ class ProfileController extends ChangeNotifier {
     message = null;
     notifyListeners();
     try {
-      await _client.auth.signOut();
+      await _repository.signOut();
       return true;
     } on AuthException catch (error) {
       message = error.message;

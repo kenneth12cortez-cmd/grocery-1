@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/app_theme.dart';
-import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/pages/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,7 +65,7 @@ class _FreshlyAppState extends State<FreshlyApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: _initializationError == null
-          ? const LoginPage()
+          ? const AuthGate()
           : _SupabaseInitializationErrorPage(
               isRetrying: _isRetrying,
               onRetry: _retryInitialization,

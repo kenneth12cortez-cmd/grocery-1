@@ -113,8 +113,8 @@ class _DashboardPageState extends State<DashboardPage> {
               unawaited(_navigate(const ProfilePage(), refreshOnReturn: false)),
         ),
         const SizedBox(height: 24),
-        const Text(
-          'Your price-tracking hub',
+        Text(
+          'Hello, ${controller.username}',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 5),
