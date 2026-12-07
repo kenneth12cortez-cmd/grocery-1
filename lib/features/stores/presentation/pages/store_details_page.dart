@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
+import '../../../price_reports/presentation/widgets/price_entry_actions.dart';
+import '../../../price_reports/data/models/price_report_model.dart';
 import '../../data/models/product_model.dart';
 import '../../data/models/store_model.dart';
 import '../../logic/stores_controller.dart';
@@ -53,6 +55,53 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
     );
 
     if (mounted) await controller.loadProducts();
+  }
+
+  Future<void> _editPriceEntry(PriceReport entry) async {
+    final values = await showPriceEntryEditSheet(
+      context: context,
+      entry: entry,
+      stores: controller.stores,
+    );
+    if (values == null || !mounted) return;
+    final success = await controller.updatePriceEntry(
+      entry: entry,
+      selectedStoreId: values.storeId,
+      price: values.price,
+      itemCount: values.itemCount,
+      sizePerItem: values.sizePerItem,
+      measurement: values.measurement,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Price entry updated successfully.'
+              : controller.error ?? 'Failed to update price entry.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deletePriceEntry(PriceReport entry) async {
+    final confirmed = await confirmPriceEntryDeletion(
+      context: context,
+      entry: entry,
+      storeName: controller.storeNameForId(entry.storeId),
+    );
+    if (!confirmed || !mounted) return;
+    final success = await controller.deletePriceEntry(entry);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Price entry deleted successfully.'
+              : controller.error ?? 'Failed to delete price entry.',
+        ),
+      ),
+    );
   }
 
   Future<void> _editStore() async {
@@ -170,6 +219,8 @@ class _StoreDetailsPageState extends State<StoreDetailsPage> {
             ),
             storeNameForId: controller.storeNameForId,
             onTap: () => openPriceReport(product: product),
+            onEditEntry: _editPriceEntry,
+            onDeleteEntry: _deletePriceEntry,
           );
         }),
       ],

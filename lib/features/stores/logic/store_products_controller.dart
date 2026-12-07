@@ -21,6 +21,7 @@ class StoreProductsController extends ChangeNotifier {
   List<PriceReport> reports = [];
   Map<int, List<PriceReport>> comparisonReportsByProductId = {};
   bool isLoading = false;
+  bool isMutating = false;
   String? error;
   String searchQuery = '';
 
@@ -113,6 +114,89 @@ class StoreProductsController extends ChangeNotifier {
     return (comparisonReportsByProductId[productId] ?? const <PriceReport>[])
         .where((report) => seenStoreIds.add(report.storeId))
         .toList(growable: false);
+  }
+
+  Future<bool> updatePriceEntry({
+    required PriceReport entry,
+    required int selectedStoreId,
+    required double price,
+    required int itemCount,
+    required double sizePerItem,
+    required String measurement,
+  }) async {
+    if (isMutating) return false;
+    if (entry.id == null) {
+      error = 'An existing price entry ID is required.';
+      notifyListeners();
+      return false;
+    }
+    if (!stores.any((store) => store.id == selectedStoreId)) {
+      error = 'Select a store.';
+      notifyListeners();
+      return false;
+    }
+    if (!price.isFinite || price <= 0) {
+      error = 'Price must be greater than zero.';
+      notifyListeners();
+      return false;
+    }
+    if (itemCount < 1) {
+      error = 'Item count must be at least one.';
+      notifyListeners();
+      return false;
+    }
+    if (!sizePerItem.isFinite || sizePerItem <= 0) {
+      error = 'Size must be greater than zero.';
+      notifyListeners();
+      return false;
+    }
+
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      final updatedEntry = _repository.recalculatePriceEntry(
+        entry: entry,
+        storeId: selectedStoreId,
+        price: price,
+        itemCount: itemCount,
+        sizePerItem: sizePerItem,
+        measurement: measurement,
+      );
+      await _repository.updatePriceEntry(updatedEntry);
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> deletePriceEntry(PriceReport entry) async {
+    final id = entry.id;
+    if (id == null) {
+      error = 'An existing price entry ID is required.';
+      notifyListeners();
+      return false;
+    }
+    if (isMutating) return false;
+    isMutating = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _repository.deletePriceEntry(id);
+      await loadProducts();
+      return true;
+    } catch (exception) {
+      error = exception.toString();
+      return false;
+    } finally {
+      isMutating = false;
+      notifyListeners();
+    }
   }
 
   String storeNameForId(int id) {

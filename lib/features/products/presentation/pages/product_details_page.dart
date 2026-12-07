@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../price_reports/data/models/price_report_model.dart';
 import '../../../price_reports/presentation/pages/add_price_report_page.dart';
+import '../../../price_reports/presentation/widgets/price_entry_actions.dart';
 import '../../../stores/data/models/product_model.dart';
 import '../../data/products_repository.dart';
 import '../../logic/products_controller.dart';
@@ -154,6 +156,53 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         ),
       );
     }
+  }
+
+  Future<void> _editPriceEntry(PriceReport entry) async {
+    final values = await showPriceEntryEditSheet(
+      context: context,
+      entry: entry,
+      stores: controller.stores,
+    );
+    if (values == null || !mounted) return;
+    final success = await controller.updatePriceEntry(
+      entry: entry,
+      storeId: values.storeId,
+      price: values.price,
+      itemCount: values.itemCount,
+      sizePerItem: values.sizePerItem,
+      measurement: values.measurement,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Price entry updated successfully.'
+              : controller.error ?? 'Failed to update price entry.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deletePriceEntry(PriceReport entry, String storeName) async {
+    final confirmed = await confirmPriceEntryDeletion(
+      context: context,
+      entry: entry,
+      storeName: storeName,
+    );
+    if (!confirmed || !mounted) return;
+    final success = await controller.deletePriceEntry(entry);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Price entry deleted successfully.'
+              : controller.error ?? 'Failed to delete price entry.',
+        ),
+      ),
+    );
   }
 
   Widget _buildBody() {
@@ -361,9 +410,25 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
-                Text(
-                  item.storeName,
-                  style: const TextStyle(color: Colors.grey),
+                Flexible(
+                  child: Text(
+                    item.storeName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'Price entry options',
+                  onSelected: (value) {
+                    if (value == 'edit') _editPriceEntry(report);
+                    if (value == 'delete') {
+                      _deletePriceEntry(report, item.storeName);
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit Entry')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete Entry')),
+                  ],
                 ),
               ],
             ),

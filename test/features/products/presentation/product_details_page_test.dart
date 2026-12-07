@@ -52,6 +52,23 @@ class _EmptyProductsRepository implements ProductsRepository {
   Future<List<PriceReport>> fetchPriceRecords({int? productId}) async => [];
 
   @override
+  PriceReport recalculatePriceEntry({
+    required PriceReport entry,
+    required int storeId,
+    required double price,
+    required int itemCount,
+    required double sizePerItem,
+    required String measurement,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<PriceReport> updatePriceEntry(PriceReport entry) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePriceEntry(int id) => throw UnimplementedError();
+
+  @override
   Future<Product> updateProduct({
     required int productId,
     required String name,
