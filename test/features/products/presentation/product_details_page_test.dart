@@ -74,6 +74,7 @@ class _EmptyProductsRepository implements ProductsRepository {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) => throw UnimplementedError();
 
   @override

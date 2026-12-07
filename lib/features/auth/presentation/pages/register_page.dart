@@ -13,7 +13,7 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   late final AuthController controller;
-  final fullNameController = TextEditingController();
+  final usernameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
@@ -25,14 +25,23 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> register() async {
-    await controller.register(
-      fullName: fullNameController.text,
+    final result = await controller.register(
+      username: usernameController.text,
       email: emailController.text,
       password: passwordController.text,
       confirmPassword: confirmPasswordController.text,
     );
 
     if (!mounted) return;
+    if (result == RegistrationResult.authenticatedProfileSyncFailed) {
+      showMessage();
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
+    if (result == RegistrationResult.authenticated) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
     showMessage();
   }
 
@@ -47,7 +56,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void dispose() {
     controller.dispose();
-    fullNameController.dispose();
+    usernameController.dispose();
     emailController.dispose();
     passwordController.dispose();
     confirmPasswordController.dispose();
@@ -75,8 +84,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 25),
                 AuthTextField(
-                  controller: fullNameController,
-                  hintText: 'Full Name',
+                  controller: usernameController,
+                  hintText: 'Username',
                 ),
                 const SizedBox(height: 15),
                 AuthTextField(
@@ -89,12 +98,14 @@ class _RegisterPageState extends State<RegisterPage> {
                   controller: passwordController,
                   hintText: 'Password',
                   obscureText: true,
+                  showVisibilityToggle: true,
                 ),
                 const SizedBox(height: 15),
                 AuthTextField(
                   controller: confirmPasswordController,
                   hintText: 'Confirm Password',
                   obscureText: true,
+                  showVisibilityToggle: true,
                 ),
                 const SizedBox(height: 25),
                 SizedBox(

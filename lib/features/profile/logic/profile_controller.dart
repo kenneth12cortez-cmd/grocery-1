@@ -1,17 +1,31 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/validators.dart';
+import '../../auth/data/auth_repository.dart';
+import '../../dashboard/data/dashboard_repository.dart';
+import '../data/profile_repository.dart';
+
 class ProfileController extends ChangeNotifier {
-  final SupabaseClient _client;
+  final ProfileRepository _repository;
+  final DashboardDataRepository _dashboardRepository;
+  final AuthRepository _authRepository;
   bool _disposed = false;
 
-  ProfileController({SupabaseClient? client})
-    : _client = client ?? Supabase.instance.client {
-    bio = _client.auth.currentUser?.userMetadata?['bio']?.toString() ?? '';
+  ProfileController({
+    ProfileRepository? repository,
+    DashboardDataRepository? dashboardRepository,
+    AuthRepository? authRepository,
+  }) : _repository = repository ?? SupabaseProfileRepository(),
+       _dashboardRepository = dashboardRepository ?? DashboardRepository(),
+       _authRepository = authRepository ?? SupabaseAuthRepository() {
+    username = _repository.username;
   }
 
-  late String bio;
+  late String username;
+  DashboardData? activityData;
   bool isSaving = false;
+  bool isUpdatingPassword = false;
   bool isLoggingOut = false;
   String? message;
 
@@ -26,34 +40,100 @@ class ProfileController extends ChangeNotifier {
     super.dispose();
   }
 
-  String get username {
-    final fullName = _client.auth.currentUser?.userMetadata?['full_name']
-        ?.toString()
-        .trim();
-    return fullName == null || fullName.isEmpty ? 'User' : fullName;
+  String get email => _repository.email;
+
+  Future<void> loadProfile() async {
+    message = null;
+    await Future.wait([_loadUsername(), _loadActivity()]);
+    notifyListeners();
   }
 
-  String get initial => username[0].toUpperCase();
-  String get email => _client.auth.currentUser?.email ?? '';
+  Future<void> _loadUsername() async {
+    try {
+      username = await _repository.fetchUsername();
+    } on PostgrestException catch (error) {
+      message = 'Could not load profile: ${error.message}';
+    } catch (error) {
+      message = 'Could not load profile: $error';
+    }
+  }
 
-  Future<bool> updateBio(String newBio) async {
+  Future<void> _loadActivity() async {
+    try {
+      activityData = await _dashboardRepository.fetchDashboardData();
+    } catch (error) {
+      message = 'Could not load activity counts: $error';
+    }
+  }
+
+  Future<bool> updateProfile({required String newUsername}) async {
+    final usernameError = Validators.username(newUsername);
+    if (usernameError != null) {
+      message = usernameError;
+      notifyListeners();
+      return false;
+    }
+
     isSaving = true;
     message = null;
     notifyListeners();
 
     try {
-      await _client.auth.updateUser(UserAttributes(data: {'bio': newBio}));
-      bio = newBio;
+      await _repository.updateProfile(username: newUsername.trim());
+      username = newUsername.trim();
       message = 'Profile updated successfully!';
       return true;
     } on AuthException catch (error) {
       message = error.message;
       return false;
-    } catch (_) {
-      message = 'Could not update profile.';
+    } on PostgrestException catch (error) {
+      message = 'Could not update profile: ${error.message}';
+      return false;
+    } catch (error) {
+      message = 'Could not update profile: $error';
       return false;
     } finally {
       isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updatePassword({
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final passwordError = Validators.password(newPassword);
+    if (passwordError != null) {
+      message = passwordError;
+      notifyListeners();
+      return false;
+    }
+    final confirmationError = Validators.confirmPassword(
+      confirmPassword,
+      newPassword,
+    );
+    if (confirmationError != null) {
+      message = confirmationError;
+      notifyListeners();
+      return false;
+    }
+
+    if (isUpdatingPassword) return false;
+    isUpdatingPassword = true;
+    message = null;
+    notifyListeners();
+    try {
+      await _authRepository.updatePassword(newPassword);
+      message = 'Password updated successfully.';
+      return true;
+    } on AuthException catch (error) {
+      message = error.message;
+      return false;
+    } catch (error) {
+      message = 'Could not update password: $error';
+      return false;
+    } finally {
+      isUpdatingPassword = false;
       notifyListeners();
     }
   }
@@ -64,7 +144,7 @@ class ProfileController extends ChangeNotifier {
     message = null;
     notifyListeners();
     try {
-      await _client.auth.signOut();
+      await _repository.signOut();
       return true;
     } on AuthException catch (error) {
       message = error.message;

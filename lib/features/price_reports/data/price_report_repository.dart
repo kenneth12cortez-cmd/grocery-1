@@ -16,15 +16,17 @@ class PriceReportRepository {
       'size_per_item, measurement, total_size, unit_price, notes, '
       'recorded_at, created_at, '
       'product:products(product_id, product_name, brand, category_id, '
-      'owner_id, created_at), store:stores(id, name, owner_id, created_at)';
+      'owner_id, created_at, emoji), '
+      'store:stores(id, name, owner_id, created_at, emoji)';
   static const _productColumns =
-      'product_id, product_name, brand, category_id, owner_id, created_at';
+      'product_id, product_name, brand, category_id, owner_id, created_at, emoji';
+  static const _storeColumns = 'id, name, owner_id, created_at, emoji';
 
   Future<List<Store>> fetchStores() async {
     final ownerId = _currentUserId();
     final rows = await _client
         .from('stores')
-        .select('id, name, owner_id, created_at')
+        .select(_storeColumns)
         .eq('owner_id', ownerId)
         .order('id');
     return rows.map<Store>((row) => Store.fromMap(row)).toList(growable: false);
@@ -199,6 +201,7 @@ class PriceReportRepository {
     required String name,
     required String brand,
     required int? categoryId,
+    String? emoji,
   }) async {
     final normalizedName = name.trim();
     final normalizedBrand = brand.trim();
@@ -233,6 +236,7 @@ class PriceReportRepository {
           'brand': normalizedBrand.isEmpty ? null : normalizedBrand,
           'category_id': categoryId,
           'owner_id': ownerId,
+          'emoji': _normalizeOptionalValue(emoji),
         })
         .select(_productColumns)
         .single();
@@ -244,6 +248,7 @@ class PriceReportRepository {
     required String name,
     required String? brand,
     required int? categoryId,
+    String? emoji,
   }) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
@@ -256,6 +261,7 @@ class PriceReportRepository {
           'product_name': normalizedName,
           'brand': _normalizeOptionalValue(brand),
           'category_id': categoryId,
+          'emoji': _normalizeOptionalValue(emoji),
         })
         .eq('product_id', productId)
         .eq('owner_id', ownerId)

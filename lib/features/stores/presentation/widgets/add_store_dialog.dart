@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/emoji_picker_field.dart';
 import '../../data/models/store_model.dart';
 
 class StoreFormValues {
   final String name;
+  final String? emoji;
 
-  const StoreFormValues({required this.name});
+  const StoreFormValues({required this.name, required this.emoji});
 }
 
 class AddStoreDialog extends StatefulWidget {
@@ -20,12 +22,14 @@ class AddStoreDialog extends StatefulWidget {
 class _AddStoreDialogState extends State<AddStoreDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  String? _selectedEmoji;
 
   @override
   void initState() {
     super.initState();
     final store = widget.initialStore;
     _nameController = TextEditingController(text: store?.name ?? '');
+    _selectedEmoji = store?.emoji;
   }
 
   @override
@@ -36,8 +40,9 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context)
-        .pop(StoreFormValues(name: _nameController.text.trim()));
+    Navigator.of(context).pop(
+      StoreFormValues(name: _nameController.text.trim(), emoji: _selectedEmoji),
+    );
   }
 
   @override
@@ -51,6 +56,13 @@ class _AddStoreDialogState extends State<AddStoreDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              EmojiPickerField(
+                value: _selectedEmoji,
+                defaultEmoji: '🏪',
+                kind: EmojiPickerKind.store,
+                onChanged: (value) => setState(() => _selectedEmoji = value),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _nameController,
                 autofocus: false,
